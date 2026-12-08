@@ -10,116 +10,28 @@
   
   <!-- PWA & Mobile Web App Capabilities -->
   <meta name="theme-color" content="#0f172a"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <meta name="apple-mobile-web-app-title" content="Otimiza Férias"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg"/>
-  <link rel="apple-touch-icon" href="icons/icon.svg"/>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
   
-  <!-- Tipografia de Alto Padrão: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Tipografia de Alto Padrão (cacheada pelo SW com fallback local instantâneo) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace']
-          },
-          colors: {
-            brand: {
-              50: '#F8FAFC',
-              100: '#F1F5F9',
-              200: '#E2E8F0',
-              500: '#0F172A',
-              600: '#020617',
-              700: '#000000',
-            },
-            ufba: {
-              navy: '#002B49',
-              gold: '#D97706',
-              light: '#F8FAFC'
-            }
-          },
-          boxShadow: {
-            'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
-            'glow-amber': '0 0 25px -5px rgba(245, 158, 11, 0.25)',
-            'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.2)'
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    /* Estilos globais e barras de rolagem elegantes */
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 2px solid #f59e0b;
-      outline-offset: 2px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
-    @media print {
-      body.printing-boarding-pass > *:not(#boardingPassModal) {
-        display: none !important;
-      }
-      body.printing-boarding-pass #boardingPassModal {
-        position: static !important;
-        display: block !important;
-        opacity: 1 !important;
-        transform: none !important;
-        padding: 0 !important;
-      }
-      body.printing-boarding-pass #boardingPassModal > div {
-        max-height: none !important;
-        max-width: 100% !important;
-        box-shadow: none !important;
-        overflow: visible !important;
-      }
-      body.printing-boarding-pass #boardingPassModal button {
-        display: none !important;
-      }
-      #comparatorDock, #comparatorBackdrop, #toastContainer, #annualRibbonContainer {
-        display: none !important;
-      }
-    }
-  </style>
+  <!-- Assets Locais 100% Offline (Tailwind CSS compilado, Lucide Icons, Canvas Confetti) -->
+  <link rel="stylesheet" href="vendor/styles.css"/>
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/confetti.min.js"></script>
 </head>
 <body class="min-h-full bg-gradient-to-b from-amber-50/50 via-[#F8FAFC] to-sky-50/30 text-slate-800 flex flex-col font-sans antialiased selection:bg-amber-400 selection:text-slate-950">
 
   <!-- TOP HEADER / NAV BAR -->
-  <header class="bg-white/90 backdrop-blur-md border-b-2 border-amber-300/60 relative z-20 py-2.5 sm:py-3.5 px-4 sm:px-8 shadow-xs">
+  <header class="bg-white/90 backdrop-blur-md border-b-2 border-amber-300/60 relative z-20 py-2.5 sm:py-3.5 px-4 sm:px-8 shadow-sm">
     <div class="max-w-6xl mx-auto flex flex-row items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 sm:gap-3">
         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-md shadow-slate-900/10 shrink-0">
@@ -139,12 +51,12 @@
       <!-- AÇÕES DO HEADER: INSTALAR APP & SELETOR DE REGIME -->
       <div class="flex items-center gap-2 self-center">
         <button id="btnInstallPwa" type="button"
-          class="hidden px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs border border-amber-500/40 flex items-center gap-1.5 cursor-pointer">
+          class="hidden px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm border border-amber-500/40 flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5 text-slate-950"></i> Instalar App
         </button>
 
         <!-- IDENTIDADE INSTITUCIONAL DO REGIME (LEI 8.112/90) -->
-        <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 px-2.5 sm:px-3.5 py-1.5 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-800 shadow-2xs shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 px-2.5 sm:px-3.5 py-1.5 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-800 shadow-sm shrink-0">
           <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-slate-900"></i>
           <span class="hidden sm:inline">Servidor UFBA (Lei 8.112/90)</span>
           <span class="sm:hidden text-[11px]">UFBA • Lei 8.112</span>
@@ -173,13 +85,13 @@
           
           <!-- BADGES DE TOPO -->
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 font-black px-3.5 py-1 rounded-full text-xs shadow-xs border border-amber-500">
+            <span class="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 font-black px-3.5 py-1 rounded-full text-xs shadow-sm border border-amber-500">
               <i data-lucide="sun" class="w-3.5 h-3.5 text-slate-950"></i> Férias Inteligentes • UFBA
             </span>
-            <span class="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-xs text-slate-800 px-3 py-1 rounded-full text-xs font-bold border border-slate-200 shadow-2xs">
+            <span class="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-slate-800 px-3 py-1 rounded-full text-xs font-bold border border-slate-200 shadow-sm">
               <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-600"></i> Salvador, Bahia
             </span>
-            <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-950 px-3 py-1 rounded-full text-xs font-black border border-emerald-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-950 px-3 py-1 rounded-full text-xs font-black border border-emerald-300 shadow-sm">
               <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
               Descanso Dobrado
             </span>
@@ -197,19 +109,19 @@
 
           <!-- CHIPS COLORIDOS E DIVERTIDOS DE DESTAQUE -->
           <div class="flex items-center gap-2 flex-wrap pt-1">
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-pink-100 text-pink-900 border border-pink-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-pink-100 text-pink-900 border border-pink-300 shadow-sm">
               🎭 Carnaval no Circuito
             </span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-sm">
               🌽 São João da Bahia
             </span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-orange-100 text-orange-900 border border-orange-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-orange-100 text-orange-900 border border-orange-300 shadow-sm">
               🏖️ Dois de Julho
             </span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300 shadow-sm">
               🎄 Recesso de Fim de Ano
             </span>
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-300 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-300 shadow-sm">
               ⚖️ Lei 8.112/1990 • Servidor Federal
             </span>
           </div>
@@ -263,12 +175,12 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
 
           <!-- CARD COLUNA 1: LOTAÇÃO & COTA DE FÉRIAS -->
-          <div class="bg-gradient-to-b from-white via-white to-amber-50/20 p-5 rounded-2xl border-2 border-amber-200/90 hover:border-amber-400 transition-all duration-300 shadow-xs h-full flex flex-col justify-between space-y-4">
+          <div class="bg-gradient-to-b from-white via-white to-amber-50/20 p-5 rounded-2xl border-2 border-amber-200/90 hover:border-amber-400 transition-all duration-300 shadow-sm h-full flex flex-col justify-between space-y-4">
             <div class="space-y-4">
               <!-- CABEÇALHO DO CARD 1 -->
               <div class="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                 <div class="flex items-center gap-2 text-slate-900 font-extrabold text-xs uppercase tracking-wider">
-                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-2xs">1</span>
+                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-sm">1</span>
                   <span>Lotação & Cota de Férias</span>
                 </div>
                 <span class="text-[10px] text-slate-400 font-semibold">Perfil & Regime</span>
@@ -335,7 +247,7 @@
                     <span>2x</span>
                   </button>
                   <button type="button" onclick="setSplit(3)" id="btnSplit3"
-                    class="py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-xs cursor-pointer">
+                    class="py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-sm cursor-pointer">
                     <span>3x</span>
                   </button>
                 </div>
@@ -350,12 +262,12 @@
           </div>
 
           <!-- CARD COLUNA 2: CALENDÁRIO & JANELA TEMPORAL -->
-          <div class="bg-gradient-to-b from-white via-white to-amber-50/20 p-5 rounded-2xl border-2 border-amber-200/90 hover:border-amber-400 transition-all duration-300 shadow-xs h-full flex flex-col justify-between space-y-4">
+          <div class="bg-gradient-to-b from-white via-white to-amber-50/20 p-5 rounded-2xl border-2 border-amber-200/90 hover:border-amber-400 transition-all duration-300 shadow-sm h-full flex flex-col justify-between space-y-4">
             <div class="space-y-3.5">
               <!-- CABEÇALHO DO CARD 2 -->
               <div class="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                 <div class="flex items-center gap-2 text-slate-900 font-extrabold text-xs uppercase tracking-wider">
-                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-2xs">2</span>
+                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-sm">2</span>
                   <span>Calendário & Janela Temporal</span>
                 </div>
                 <span class="text-[10px] text-slate-400 font-semibold">Exercício & Janela</span>
@@ -383,8 +295,8 @@
 
               <!-- BOTÃO DE VISIBILIDADE / TOGGLE DAS JANELAS AVANÇADAS -->
               <div class="pt-1">
-                <button type="button" onclick="toggleCustomWindowSection()" id="btnToggleCustomWindow"
-                  class="w-full py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-[11px] font-bold transition-all flex items-center justify-between cursor-pointer border border-slate-200 shadow-2xs">
+                <button type="button" onclick="toggleCustomWindowSection()" id="btnToggleCustomWindow" aria-expanded="true" aria-controls="customWindowSection"
+                  class="w-full py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-[11px] font-bold transition-all flex items-center justify-between cursor-pointer border border-slate-200 shadow-sm">
                   <div class="flex items-center gap-1.5">
                     <i data-lucide="sliders" class="w-3.5 h-3.5 text-slate-600"></i>
                     <span>Janelas de Configuração</span>
@@ -400,7 +312,7 @@
               <div id="customWindowSection" class="space-y-2.5">
                 
                 <!-- JANELA DIMINUÍDA 1: PERSONALIZAR DATA -->
-                <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 space-y-2">
+                <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 space-y-2">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
                     <label class="flex items-center gap-2 cursor-pointer select-none">
                       <input type="checkbox" id="enableCustomWindow" onchange="toggleEnableCustomWindow(this.checked)" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"/>
@@ -430,7 +342,7 @@
                         </label>
                         <div class="grid grid-cols-2 gap-1">
                           <button type="button" onclick="setWindowYears(1)" id="btnWindow1Year"
-                            class="py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-2xs cursor-pointer">
+                            class="py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-sm cursor-pointer">
                             <span>1 Ano</span>
                           </button>
                           <button type="button" onclick="setWindowYears(2)" id="btnWindow2Years"
@@ -444,7 +356,7 @@
                 </div>
 
                 <!-- JANELA DIMINUÍDA 2: DATA PROIBIDA (PERÍODOS A EVITAR) -->
-                <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 space-y-2">
+                <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 space-y-2">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
                     <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
                       <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-500"></i>
@@ -465,7 +377,7 @@
                       </div>
                     </div>
                     <button type="button" onclick="addExcludedPeriod()"
-                      class="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs">
+                      class="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-sm">
                       <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                       <span>Adicionar Data Proibida</span>
                     </button>
@@ -494,7 +406,7 @@
               <!-- CABEÇALHO DO CARD 3 -->
               <div class="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                 <div class="flex items-center gap-2 text-slate-900 font-extrabold text-xs uppercase tracking-wider">
-                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-2xs">3</span>
+                  <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-[11px] shadow-sm">3</span>
                   <span>Alavancagem & Bem-Estar</span>
                 </div>
                 <span class="text-[10px] text-slate-400 font-semibold">Emendas & Folgas</span>
@@ -509,7 +421,7 @@
                   <span class="text-[10px] text-slate-400 font-mono">Alocação Cirúrgica</span>
                 </div>
                 
-                <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
                   <button type="button" onclick="changeCompensation(-1)" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 font-extrabold flex items-center justify-center cursor-pointer transition-colors">
                     -
                   </button>
@@ -577,7 +489,7 @@
                 </p>
                 <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-xl border border-slate-200/80">
                   <button type="button" onclick="setRecessShift('none')" id="btnRecess_none"
-                    class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center bg-white text-slate-900 shadow-2xs cursor-pointer">
+                    class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center bg-white text-slate-900 shadow-sm cursor-pointer">
                     <span>Sem Escala</span>
                   </button>
                   <button type="button" onclick="setRecessShift('natal')" id="btnRecess_natal"
@@ -614,8 +526,8 @@
               <p class="text-[11px] text-slate-500">Inclui São João, 2 de Julho, Conceição da Praia, Consciência Negra e Dia do Servidor.</p>
             </div>
           </div>
-          <button type="button" onclick="toggleHolidayList()"
-            class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0">
+          <button type="button" id="btnToggleHolidayList" onclick="toggleHolidayList()" aria-expanded="false" aria-controls="holidayListSection"
+            class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0">
             <i data-lucide="list" class="w-3.5 h-3.5 text-slate-500"></i>
             <span id="btnHolidayToggleText">Ver / Customizar Feriados</span>
           </button>
@@ -675,39 +587,45 @@
       </div>
 
       <!-- BARRA DE FILTROS RÁPIDOS DE ROTAS (AGREGADOR DE BILHETES) -->
-      <div id="scenarioFiltersBar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-2xs">
+      <div id="scenarioFiltersBar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-sm">
         <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 sm:pb-0">
           <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 pl-2 pr-1 flex items-center gap-1 shrink-0 select-none">
             <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i> Filtros:
           </span>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('all') : setScenarioFilter('all')" id="filterBtn_all"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('all') : setScenarioFilter('all')" id="filterBtn_all" aria-pressed="true"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0">
             <span>Todas as Opções</span>
+            <span id="filterCount_all" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-amber-400/20 text-amber-200"></span>
           </button>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('top3') : setScenarioFilter('top3')" id="filterBtn_top3"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('top3') : setScenarioFilter('top3')" id="filterBtn_top3" aria-pressed="false"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
             <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-500"></i>
             <span>Top 3 Melhores</span>
+            <span id="filterCount_top3" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('julho') : setScenarioFilter('julho')" id="filterBtn_julho"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('julho') : setScenarioFilter('julho')" id="filterBtn_julho" aria-pressed="false"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
             <i data-lucide="sun" class="w-3.5 h-3.5 text-sky-600"></i>
             <span>Férias de Julho</span>
+            <span id="filterCount_julho" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('fim_de_ano') : setScenarioFilter('fim_de_ano')" id="filterBtn_fim_de_ano"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('fim_de_ano') : setScenarioFilter('fim_de_ano')" id="filterBtn_fim_de_ano" aria-pressed="false"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
             <span>Fim de Ano</span>
+            <span id="filterCount_fim_de_ano" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('10+10+10') : setScenarioFilter('10+10+10')" id="filterBtn_10_10_10"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('10+10+10') : setScenarioFilter('10+10+10')" id="filterBtn_10_10_10" aria-pressed="false"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
             <i data-lucide="star" class="w-3.5 h-3.5 text-slate-500"></i>
             <span>10+10+10</span>
+            <span id="filterCount_10_10_10" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
-          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('zero_waste') : setScenarioFilter('zero_waste')" id="filterBtn_zero_waste"
+          <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('zero_waste') : setScenarioFilter('zero_waste')" id="filterBtn_zero_waste" aria-pressed="false"
             class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
             <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
             <span>Desperdício Zero</span>
+            <span id="filterCount_zero_waste" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
         </div>
         <div id="filterResultCount" class="text-[11px] font-mono text-slate-500 pr-2 shrink-0 select-none text-right">
@@ -787,7 +705,7 @@
   <!-- BACKDROP DO SLIDE-OVER DRAWER -->
   <div id="comparatorBackdrop" 
     onclick="window.OtimizaApp ? window.OtimizaApp.closeComparatorDrawer() : closeComparatorDrawer()" 
-    class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
+    class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
   </div>
 
   <!-- SLIDE-OVER DRAWER LATERAL -->
@@ -817,7 +735,7 @@
       <div class="flex items-center gap-2">
         <button type="button" 
           onclick="window.OtimizaApp ? window.OtimizaApp.copyComparisonSummary(this) : copyComparisonSummary(this)" 
-          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
+          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500"></i>
           <span class="hidden sm:inline">Copiar Comparativo</span>
         </button>
@@ -845,7 +763,7 @@
       <div class="flex items-center gap-2 w-full sm:w-auto">
         <button type="button" 
           onclick="window.OtimizaApp ? window.OtimizaApp.closeComparatorDrawer() : closeComparatorDrawer()" 
-          class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+          class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
           <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
           <span>Concluir Comparação</span>
         </button>
@@ -857,7 +775,7 @@
   <!-- BACKDROP DO MODAL DE CARTÃO DE EMBARQUE -->
   <div id="boardingPassBackdrop"
     onclick="window.OtimizaApp ? window.OtimizaApp.closeBoardingPassModal() : closeBoardingPassModal()"
-    class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 transition-opacity duration-300 opacity-0 pointer-events-none hidden">
+    class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none hidden">
   </div>
 
   <!-- MODAL CARTÃO DE EMBARQUE OFICIAL DE FÉRIAS (GAMIFICAÇÃO & CONFIRMAÇÃO) -->
@@ -909,7 +827,7 @@
           <button type="button"
             id="btnCopySeiModal"
             onclick="window.OtimizaApp ? window.OtimizaApp.copyBoardingPassTable() : copyBoardingPassTable()"
-            class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
+            class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
             <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-slate-500"></i>
             <span>Copiar Tabela SEI</span>
           </button>
@@ -947,11 +865,18 @@
 
     let deferredPrompt;
     const installBtn = document.getElementById('btnInstallPwa');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+
+    if (installBtn && isIOS && !isStandalone) {
+      installBtn.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons({ root: installBtn });
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      if (installBtn) {
+      if (installBtn && !isStandalone) {
         installBtn.classList.remove('hidden');
         if (window.lucide) window.lucide.createIcons({ root: installBtn });
       }
@@ -959,19 +884,28 @@
 
     if (installBtn) {
       installBtn.addEventListener('click', async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          installBtn.classList.add('hidden');
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            installBtn.classList.add('hidden');
+          }
+          deferredPrompt = null;
+        } else if (isIOS && window.OtimizaApp && typeof window.OtimizaApp.showToast === 'function') {
+          window.OtimizaApp.showToast('No iPhone/iPad: toque em Compartilhar (↑) no Safari e escolha "Adicionar à Tela de Início".', 'info');
         }
-        deferredPrompt = null;
       });
     }
 
     window.addEventListener('appinstalled', () => {
       if (installBtn) installBtn.classList.add('hidden');
       console.log('Otimiza Férias PWA instalado com sucesso!');
+    });
+
+    window.addEventListener('offline', () => {
+      if (window.OtimizaApp && typeof window.OtimizaApp.showToast === 'function') {
+        window.OtimizaApp.showToast('Modo offline ativo — o Otimiza Férias continua funcionando normalmente com cache local.', 'info');
+      }
     });
   </script>
 </body>

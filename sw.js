@@ -1,15 +1,22 @@
 /**
  * sw.js - Service Worker Oficial • Otimiza Férias (UFBA)
- * Versão 3.6.0 - Suporte Completo a Funcionamento 100% Offline (Cache-First)
+ * Versão 3.7.0 - Suporte Completo a Funcionamento 100% Offline (Assets Locais + Cache-First)
  */
 
-const CACHE_NAME = 'otimiza-ferias-v3.6.0';
+const CACHE_NAME = 'otimiza-ferias-v3.7.0';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './vendor/styles.css',
+  './vendor/lucide.min.js',
+  './vendor/confetti.min.js',
   './js/app.js',
   './js/holidays.js',
   './js/optimizer.js',

@@ -154,7 +154,7 @@
 
     if (isCollapsed) {
       const stagePills = scenario.periods.map((p, idx) => `
-        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold text-[10px] border border-slate-700 whitespace-nowrap flex items-center gap-1 shadow-2xs" title="Etapa ${idx + 1} (${p.length}d oficiais • ${p.totalOff}d descanso • Retorno: ${formatDate ? formatDate(p.returnDate) : p.returnDate})">
+        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold text-[10px] border border-slate-700 whitespace-nowrap flex items-center gap-1 shadow-sm" title="Etapa ${idx + 1} (${p.length}d oficiais • ${p.totalOff}d descanso • Retorno: ${formatDate ? formatDate(p.returnDate) : p.returnDate})">
           <span class="text-amber-400 font-black">${idx + 1}ª</span> ${p.length}d (${MONTH_SHORT[p.startDate.getMonth()]})
         </span>
       `).join(' ');
@@ -182,7 +182,7 @@
             <span class="hidden sm:inline-flex items-center gap-1 font-black text-xs text-amber-300 pr-1.5 border-r border-slate-700/80 cursor-pointer whitespace-nowrap" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
               <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i> Otimiza Férias
             </span>
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs whitespace-nowrap">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-sm whitespace-nowrap">
               ${isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-slate-950"></i>' : '<i data-lucide="sparkles" class="w-3 h-3 text-slate-950"></i>'}
               Opção ${scenarioIndex + 1}
             </span>
@@ -224,7 +224,7 @@
       <div class="bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-xl shadow-slate-950/10 border-2 border-amber-300/80 space-y-2 sm:space-y-3 transition-all duration-300">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-100 pb-2 sm:pb-2.5">
           <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 text-amber-400 border border-slate-800 flex items-center justify-center shrink-0 shadow-xs cursor-pointer" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 text-amber-400 border border-slate-800 flex items-center justify-center shrink-0 shadow-sm cursor-pointer" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
               <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
             </span>
             <div>
@@ -232,7 +232,7 @@
                 <h4 class="font-extrabold text-xs sm:text-sm text-slate-950 tracking-tight">
                   Fita Anual do Tempo • Distribuição em ${yearHeaderText}
                 </h4>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${isChampion ? 'bg-amber-100 text-amber-950 border border-amber-300 ring-2 ring-amber-400/20' : 'bg-slate-100 text-slate-800 border border-slate-200'} shadow-2xs transition-all duration-300">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${isChampion ? 'bg-amber-100 text-amber-950 border border-amber-300 ring-2 ring-amber-400/20' : 'bg-slate-100 text-slate-800 border border-slate-200'} shadow-sm transition-all duration-300">
                   ${isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-amber-600"></i>' : '<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>'}
                   Visualizando: Opção ${scenarioIndex + 1} (${splitText} dias)
                 </span>
@@ -242,14 +242,14 @@
           </div>
           
           <div class="flex items-center gap-2 text-xs self-start sm:self-auto flex-wrap">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono tabular-nums text-[10px] sm:text-[11px] font-bold shadow-2xs">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono tabular-nums text-[10px] sm:text-[11px] font-bold shadow-sm">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               ${scenario.totalOff} Dias Sem Trabalhar (${scenario.extraGain >= 0 ? '+' : ''}${scenario.extraGain}d Ganho)
             </span>
             <button type="button"
               id="btnToggleRibbonCollapse"
               onclick="event.stopPropagation(); window.OtimizaApp ? window.OtimizaApp.toggleRibbonCollapse() : toggleRibbonCollapse()"
-              class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-[10px] sm:text-xs transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700 shadow-2xs whitespace-nowrap"
+              class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-[10px] sm:text-xs transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700 shadow-sm whitespace-nowrap"
               title="Fixar cápsula ultra-fina (36px) para economizar espaço de rolagem">
               <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>⚡ Modo Cápsula (36px)</span>
@@ -266,7 +266,7 @@
       const hCount = m.holidaysCount;
 
       const stageLabels = m.activeStages.map(s => {
-        return `<span class="px-1 sm:px-1.5 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[8px] sm:text-[9px] shadow-2xs whitespace-nowrap" title="Etapa ${s.stageIndex} (${s.length}d)">${s.stageIndex}ª Parcela</span>`;
+        return `<span class="px-1 sm:px-1.5 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[8px] sm:text-[9px] shadow-sm whitespace-nowrap" title="Etapa ${s.stageIndex} (${s.length}d)">${s.stageIndex}ª Parcela</span>`;
       }).join(' ');
 
       const daysInMonth = new Date(m.year, m.monthIndex + 1, 0).getDate();
@@ -300,7 +300,7 @@
               <div class="flex flex-col items-center gap-0.5 w-full">
                 <span class="text-[9px] sm:text-[10px] text-slate-400 font-medium">Expediente</span>
                 ${hCount > 0 ? `
-                  <span class="inline-flex items-center gap-0.5 px-1 sm:px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-2xs">
+                  <span class="inline-flex items-center gap-0.5 px-1 sm:px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-sm">
                     <span class="w-1 h-1 rounded-full bg-amber-500"></span>
                     ${hCount} ${hCount === 1 ? 'feriado' : 'feriados'}
                   </span>

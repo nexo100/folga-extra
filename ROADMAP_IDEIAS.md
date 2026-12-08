@@ -90,11 +90,11 @@
 ### 3.2 Comparador Visual com Mini-Fitas Paralelas (Jan–Dez)
 - **Ideia:** No topo de cada coluna do Slide-Over Drawer (`#comparatorDrawer`), renderizar uma mini-barra horizontal de 12 meses mostrando visualmente onde caem os descansos das 2 ou 3 opções lado a lado (facilitando comparar a distribuição no ano num bater de olhos).
 
-### 3.3 Acessibilidade Avançada (Focus Trap & Leitor de Tela)
-- **Ideia:** Implementar *focus trap* completo ao abrir `#boardingPassModal` e `#comparatorDrawer` (restaurando o foco ao botão de origem ao fechar), atributos `aria-expanded` nos acordeões de cenário e navegação por teclado (`←`/`→`) nas abas de etapas.
+### 3.3 ✅ Acessibilidade Avançada (Focus Trap & Leitor de Tela) *(Concluído na v3.7.0)*
+- **Entregue:** *Focus trap* e restauração de foco no `#boardingPassModal` e `#comparatorDrawer`, atributos `aria-expanded`/`aria-controls`/`aria-pressed` sincronizados e navegação por teclado (`←`/`→`/`Home`/`End`) nas abas de etapas (`role="tablist"`/`role="tab"`).
 
-### 3.4 Indicadores de Contagem nos Filtros Rápidos
-- **Ideia:** Mostrar a quantidade disponível dentro de cada pílula de filtro (ex.: `🏖️ Férias de Julho (3)`, `⚖️ 10+10+10 (1)`) e desabilitar visualmente filtros com `(0)` para evitar cliques vazios.
+### 3.4 ✅ Indicadores de Contagem nos Filtros Rápidos *(Concluído na v3.7.0)*
+- **Entregue:** Contadores dinâmicos (`computeScenarioFilterCounts`) em todas as pílulas de filtro (`#filterCount_*`) com desabilitação visual automática para recortes com `0` opções.
 
 ---
 
@@ -113,16 +113,11 @@
 
 ## 🏗️ FRENTE 5 — Arquitetura, PWA & Qualidade
 
-### 5.1 PWA 100% Offline no Primeiro Acesso (Tailwind + Lucide locais)
-- **Ideia:** Substituir os CDNs externos (`cdn.tailwindcss.com`, `unpkg.com/lucide`, `canvas-confetti`) por build leve de CSS (`tailwindcss` CLI) e ícones SVG embutidos/locais.
-- **Benefício:** Carregamento instantâneo (<100ms), zero flash de estilo, funcionamento offline garantido mesmo sem cache prévio e melhor pontuação no Lighthouse.
+### 5.1 ✅ PWA 100% Offline no Primeiro Acesso (Tailwind + Lucide + Confetti locais) *(Concluído na v3.7.0)*
+- **Entregue:** Tailwind CSS v3 compilado localmente (`vendor/styles.css`), `vendor/lucide.min.js`, `vendor/confetti.min.js`, ícones PNG dedicados (`192`, `512`, `maskable-512`, `apple-touch-icon`), pré-cache completo no `sw.js` (`v3.7.0`) e orientações de instalação iOS/offline.
 
-### 5.2 Expansão da Suíte de Testes Automatizados
-- **Ideia:** Adicionar novas asserções cobrindo:
-  - Persistência e restauração de `customHolidays` e `resetPreferences()`.
-  - Filtros `julho` e `fim_de_ano` quando a opção Campeã também cobre esses meses.
-  - Consistência de rótulos em janela interanual (1 e 2 anos) nas exportações (SEI, WhatsApp, Boarding Pass, Comparador).
-  - Prevenção de desmarcar todos os dias úteis da semana.
+### 5.2 ✅ Expansão da Suíte de Testes Automatizados *(Concluído na v3.7.0)*
+- **Entregue:** Suíte complementar `test_regressions.js` (7 testes integrados a `npm test` e `npm run build`, preservando os 33/33 da `test_suite.js`) cobrindo `isFacultativoHoliday`, persistência de `customHolidays`/`resetPreferences()`, contadores de filtros, rótulos interanuais, navegação por teclado nas abas, integridade offline/Tailwind v3 e contratos ARIA.
 
 ---
 
@@ -133,4 +128,4 @@
 | **Rodada A (Travel UX)** | Aproximar de um site moderno de passagens aéreas | **1.1** Barra de busca horizontal + **1.3** Abas de tarifa (Equilíbrio / Máximo / Conforto) + **1.4** Cards estilo bilhete aéreo com trajetória |
 | **Rodada B (Copiloto)** | Controle fino do servidor sobre as datas | **2.1** `📌 Fixar Parcela` + **1.5** Ajuste fino `±1 dia` + **2.2** Modo Auditor ("Simular Minhas Datas") |
 | **Rodada C (Visual & Share)** | Experiência memorável e compartilhamento | **1.2** Heatmap de meses + **1.7** Bilhete PNG/QR Code + **4.1** Link compartilhável + **4.3** Lembrete SouGov no `.ICS` |
-| **Rodada D (UFBA Pro)** | Regras avançadas & Offline total | **2.3** Perfil Docente 45d + **2.5** Simulador 1/3 e 13º + **3.2** Mini-fitas no Comparador + **5.1** Assets 100% locais |
+| **Rodada D (UFBA Pro)** | Regras avançadas & Comparador visual | **2.3** Perfil Docente 45d + **2.5** Simulador 1/3 e 13º + **3.2** Mini-fitas no Comparador + **3.1** Fita Anual clicável |

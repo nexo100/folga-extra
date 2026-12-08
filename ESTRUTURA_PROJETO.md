@@ -2,7 +2,7 @@
 > **Papel deste Documento:** Hub central de referência do projeto **Otimiza Férias (UFBA)**.  
 > **Localização Física Oficial:** `C:\Users\nexo\github\folga-extra` *(nome histórico do repositório)*  
 > **Repositório GitHub:** `https://github.com/nexo100/folga-extra`  
-> **Versão Atual:** `v3.6.0` • **Estado de Qualidade:** 33 / 33 Testes Aprovados (100% Green)
+> **Versão Atual:** `v3.7.0` • **Estado de Qualidade:** 33 / 33 (`test_suite.js`) + 7 / 7 (`test_regressions.js`) Aprovados (100% Green)
 
 ---
 
@@ -21,14 +21,24 @@
 folga-extra/  (Aplicação oficial: Otimiza Férias • UFBA)
 │
 ├── 📄 index.html                     # Interface SPA completa: Cockpit (3 Cards), Fita Anual, Cards de Cenário, Dock, Drawer & Boarding Pass
-├── 📄 sw.js                          # Service Worker PWA (otimiza-ferias-v3.6.0, Cache-First offline)
-├── 📄 manifest.json                  # Manifesto PWA (Otimiza Férias) para instalação desktop e mobile
+├── 📄 sw.js                          # Service Worker PWA (otimiza-ferias-v3.7.0, Cache-First 100% offline local)
+├── 📄 manifest.json                  # Manifesto PWA (Otimiza Férias) com ícones SVG/PNG any + maskable
+├── 📄 tailwind.config.js             # Configuração Tailwind CSS v3 local (paleta brand/ufba e fontes)
 ├── 📄 server.js                      # Servidor estático Express seguro para preview/desenvolvimento (porta 3000)
-├── 📄 package.json                   # Scripts `dev`, `start`, `build` e `lint` do ambiente Node.js
-├── 📄 test_suite.js                  # Bateria de 33 testes automatizados (Core, UI, Tags, Design Linter)
+├── 📄 package.json                   # Scripts `dev`, `start`, `build:css`, `build`, `lint` e `test`
+├── 📄 test_suite.js                  # Bateria principal de 33 testes automatizados (Core, UI, Tags, Design Linter)
+├── 📄 test_regressions.js            # Suíte complementar de regressão (7 testes: PWA offline, filtros, ARIA, persistência)
 │
-├── 📁 js/                            # Módulos JavaScript (Vanilla ES6, Zero dependências de build)
-│   ├── 📄 app.js                     # Orquestrador do estado global, persistência (incl. feriados customizados), filtros e reset
+├── 📁 src/                           # Entrada de estilos Tailwind CSS v3
+│   └── 📄 input.css                  # Diretivas @tailwind, foco acessível, redução de movimento e @media print
+│
+├── 📁 vendor/                        # Assets locais empacotados (zero dependência de CDN em runtime)
+│   ├── 📄 styles.css                 # Folha de estilo Tailwind CSS v3 compilada e minificada
+│   ├── 📄 lucide.min.js              # Biblioteca Lucide Icons local
+│   └── 📄 confetti.min.js            # Biblioteca Canvas Confetti local
+│
+├── 📁 js/                            # Módulos JavaScript (Vanilla ES6)
+│   ├── 📄 app.js                     # Orquestrador do estado global, persistência, contadores de filtro, focus trap e teclado
 │   ├── 📄 holidays.js                # Algoritmo Meeus/Computus astronômico, helper isFacultativoHoliday, feriados Salvador/UFBA e MGI
 │   ├── 📄 optimizer.js               # Motor de Programação Dinâmica, Pareto multiobjetivo, janela 1/2 anos e exclusões
 │   ├── 📄 ribbon.js                  # Motor gráfico da Fita Anual do Tempo dinâmica e cápsula ultra-slim
@@ -36,8 +46,12 @@ folga-extra/  (Aplicação oficial: Otimiza Férias • UFBA)
 │   ├── 📄 tags.js                    # Motor de catalogação e 30+ arquétipos temáticos (Púrpura Nobre)
 │   └── 📄 render.js                  # Motor de Renderização de Templates, Cards de Cenário, Boarding Pass e Tabela SEI
 │
-├── 📁 icons/                         # Ativos gráficos e ícones
-│   └── 📄 icon.svg                   # Ícone vetorial oficial SVG para PWA e favicon
+├── 📁 icons/                         # Ativos gráficos e ícones PWA
+│   ├── 📄 icon.svg                   # Ícone vetorial oficial SVG para PWA e favicon
+│   ├── 📄 icon-192.png               # Ícone PNG 192x192 (purpose: any)
+│   ├── 📄 icon-512.png               # Ícone PNG 512x512 (purpose: any)
+│   ├── 📄 icon-maskable-512.png      # Ícone adaptativo maskable 512x512
+│   └── 📄 apple-touch-icon.png       # Ícone iOS Safari 180x180
 │
 ├── 📁 .agents/                       # Governança mecânica e interceptadores de segurança (Camada 2)
 │   ├── 📄 hooks.json                 # Registro do lifecycle hook PreToolUse
@@ -66,8 +80,8 @@ folga-extra/  (Aplicação oficial: Otimiza Férias • UFBA)
 
 ## 🧪 COMANDOS DE TESTE E AUDITORIA
 
-* **Execução Geral:** `node test_suite.js` *(33/33 asserções aprovadas)*
-* **Validação de Sintaxe + Testes:** `npm run build` e `npm run lint`
+* **Execução Completa:** `npm test` *(33/33 `test_suite.js` + 7/7 `test_regressions.js`)*
+* **Compilação CSS + Validação de Sintaxe + Testes:** `npm run build` e `npm run lint`
 * **Por Domínio:**
   * `node test_suite.js --core` *(24 testes: regras jurídicas e motor de DP)*
   * `node test_suite.js --ui` *(7 testes: Fita, Calendário, Comparador, PWA)*

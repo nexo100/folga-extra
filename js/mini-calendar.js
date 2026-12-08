@@ -108,12 +108,12 @@
         let tooltip = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
 
         if (isReturn) {
-          cellStyle += 'bg-emerald-600 text-white font-black shadow-xs border-[3px] border-emerald-500';
+          cellStyle += 'bg-emerald-600 text-white font-black shadow-sm border-[3px] border-emerald-500';
           tooltip += ' • Retorno ao Trabalho';
         } else if (isOffPeriod) {
           // TODOS os dias de férias recebem RIGOROSAMENTE o mesmo fundo de preenchimento escuro
           // As particularidades (Feriado, Ponto Facultativo, Fim de Semana) são destacadas por bordas grossas!
-          cellStyle += 'bg-slate-900 text-white font-bold shadow-xs ';
+          cellStyle += 'bg-slate-900 text-white font-bold shadow-sm ';
           if (isHoliday) {
             if (holCat === 'facultativo') {
               cellStyle += 'border-[3px] border-blue-400 ring-1 ring-blue-300/50';
@@ -155,11 +155,11 @@
     // Legenda moderna, nítida e unificada: todas as caixas de férias usam o mesmo preenchimento e bordas grossas distintivas
     html += `
       <div class="flex items-center gap-3 pt-2 text-[10px] text-slate-600 flex-wrap font-medium">
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-slate-700 inline-block shadow-xs"></span> Férias</span>
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-amber-400 inline-block shadow-xs"></span> Feriado</span>
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-blue-400 inline-block shadow-xs"></span> Ponto Facultativo</span>
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-indigo-400 inline-block shadow-xs"></span> Fim de Semana</span>
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-emerald-600 border-[3px] border-emerald-500 inline-block shadow-xs"></span> Retorno ao Trabalho</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-slate-700 inline-block shadow-sm"></span> Férias</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-amber-400 inline-block shadow-sm"></span> Feriado</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-blue-400 inline-block shadow-sm"></span> Ponto Facultativo</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-slate-900 border-[3px] border-indigo-400 inline-block shadow-sm"></span> Fim de Semana</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-md bg-emerald-600 border-[3px] border-emerald-500 inline-block shadow-sm"></span> Retorno ao Trabalho</span>
       </div>
     `;
 

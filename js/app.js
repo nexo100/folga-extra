@@ -68,14 +68,20 @@
     container.appendChild(toast);
     if (window.lucide) window.lucide.createIcons({ root: toast });
 
-    requestAnimationFrame(() => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+    } else {
       toast.classList.remove('translate-y-4', 'opacity-0');
-    });
+    }
 
-    setTimeout(() => {
+    const hideTimer = setTimeout(() => {
       toast.classList.add('translate-y-4', 'opacity-0');
-      setTimeout(() => { if (toast.parentNode) toast.remove(); }, 300);
+      const removeTimer = setTimeout(() => { if (toast.parentNode) toast.remove(); }, 300);
+      if (removeTimer && typeof removeTimer.unref === 'function') removeTimer.unref();
     }, 4000);
+    if (hideTimer && typeof hideTimer.unref === 'function') hideTimer.unref();
   }
 
   function escapeHtml(str) {
@@ -351,15 +357,18 @@
   // ----------------------------------------------------
   function toggleCustomWindowSection() {
     const sec = document.getElementById('customWindowSection');
+    const btn = document.getElementById('btnToggleCustomWindow');
     const icon = document.getElementById('iconToggleCustomWindow');
     const text = document.getElementById('textToggleCustomWindow');
     if (!sec) return;
     if (sec.classList.contains('hidden')) {
       sec.classList.remove('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
       if (icon) icon.classList.add('rotate-180');
       if (text) text.innerText = 'Recolher';
     } else {
       sec.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
       if (icon) icon.classList.remove('rotate-180');
       if (text) text.innerText = 'Expandir';
     }
@@ -397,11 +406,11 @@
     const btn2 = document.getElementById('btnWindow2Years');
     if (btn1 && btn2) {
       if (state.windowYears === 1) {
-        btn1.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-2xs cursor-pointer';
+        btn1.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-sm cursor-pointer';
         btn2.className = 'py-1 px-1 rounded-lg border text-[11px] font-medium transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
       } else {
         btn1.className = 'py-1 px-1 rounded-lg border text-[11px] font-medium transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
-        btn2.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-2xs cursor-pointer';
+        btn2.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-sm cursor-pointer';
       }
     }
     if (!silent) {
@@ -473,7 +482,7 @@
     }
 
     container.innerHTML = state.excludedPeriods.map(p => `
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200 text-xs font-bold shadow-2xs">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200 text-xs font-bold shadow-sm">
         <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
         <span>${formatDisplayDate(p.start)} até ${formatDisplayDate(p.end)}</span>
         <button type="button" onclick="removeExcludedPeriod(${p.id})" class="text-rose-500 hover:text-rose-700 p-0.5 rounded cursor-pointer" title="Remover período">
@@ -496,10 +505,11 @@
       const isChecked = state.workingDays[idx];
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
       btn.onclick = () => toggleWorkingDay(idx);
       btn.className = `py-2 px-0 w-full text-center rounded-xl border text-[11px] font-bold transition-all duration-200 cursor-pointer ${
         isChecked 
-          ? 'bg-slate-900 border-slate-900 text-white shadow-xs scale-100 ring-2 ring-slate-900/10' 
+          ? 'bg-slate-900 border-slate-900 text-white shadow-sm scale-100 ring-2 ring-slate-900/10' 
           : 'bg-slate-100 border-slate-200 text-slate-400 hover:bg-slate-200 hover:text-slate-600'
       }`;
       btn.innerText = name;
@@ -595,7 +605,7 @@
       const btn = document.getElementById(`btnSplit${i}`);
       if (!btn) return;
       if (i === count) {
-        btn.className = 'py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-xs cursor-pointer';
+        btn.className = 'py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-sm cursor-pointer';
       } else {
         btn.className = 'py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
       }
@@ -617,7 +627,7 @@
       const btn = document.getElementById(`btnRecess_${s}`);
       if (btn) {
         if (s === shift) {
-          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 bg-white text-slate-900 shadow-2xs cursor-pointer';
+          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 bg-white text-slate-900 shadow-sm cursor-pointer';
         } else {
           btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-all text-center flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 cursor-pointer';
         }
@@ -692,13 +702,16 @@
 
   function toggleHolidayList() {
     const sec = document.getElementById('holidayListSection');
+    const btn = document.getElementById('btnToggleHolidayList');
     const text = document.getElementById('btnHolidayToggleText');
     if (!sec) return;
     if (sec.classList.contains('hidden')) {
       sec.classList.remove('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
       if (text) text.innerText = 'Esconder Feriados';
     } else {
       sec.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
       if (text) text.innerText = 'Ver / Customizar Feriados';
     }
   }
@@ -735,7 +748,7 @@
 
     yearHolidays.forEach(({ h, originalIdx }) => {
       const row = document.createElement('div');
-      row.className = 'flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-slate-100 text-xs transition-colors bg-white border border-slate-100 shadow-2xs';
+      row.className = 'flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-slate-100 text-xs transition-colors bg-white border border-slate-100 shadow-sm';
 
       let typeBadge = '';
       if (h.type === 'custom') {
@@ -860,10 +873,10 @@
 
       if (btn) {
         if (isSelected) {
-          btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-900 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer';
+          btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-900 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer';
           btn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-emerald-600"></i><span>Ativo na Fita Anual</span>';
         } else {
-          btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer';
+          btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer';
           btn.innerHTML = '<i data-lucide="activity" class="w-4 h-4 text-slate-500"></i><span>Destacar na Fita Anual</span>';
         }
       }
@@ -898,12 +911,17 @@
   // ----------------------------------------------------
   function toggleScenario(sIdx) {
     const body = document.getElementById(`scenarioBody_${sIdx}`);
+    const toggleBtn = document.getElementById(`scenarioToggleBtn_${sIdx}`);
     const btnText = document.getElementById(`scenarioBtnText_${sIdx}`);
     const btnIcon = document.getElementById(`scenarioBtnIcon_${sIdx}`);
     if (!body) return;
 
     if (body.classList.contains('hidden')) {
       body.classList.remove('hidden');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', 'true');
+        toggleBtn.setAttribute('aria-label', `Recolher detalhes da Opção ${sIdx + 1}`);
+      }
       if (btnText) btnText.innerText = 'Recolher';
       if (btnIcon) {
         btnIcon.classList.add('rotate-180');
@@ -912,6 +930,10 @@
       selectScenarioForRibbon(sIdx, false);
     } else {
       body.classList.add('hidden');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.setAttribute('aria-label', `Ver detalhes da Opção ${sIdx + 1}`);
+      }
       if (btnText) btnText.innerText = 'Ver Detalhes';
       if (btnIcon) {
         btnIcon.classList.remove('rotate-180');
@@ -959,8 +981,11 @@
       const isCurrent = (tabKey === p) || (tabKey === 'all');
 
       if (btn) {
-        if (tabKey === p) {
-          btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-xs';
+        const isSelectedTab = tabKey === p;
+        btn.setAttribute('aria-selected', isSelectedTab ? 'true' : 'false');
+        btn.setAttribute('tabindex', isSelectedTab ? '0' : '-1');
+        if (isSelectedTab) {
+          btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-sm';
           if (badgeNum) badgeNum.className = 'w-4 h-4 rounded-md bg-white/20 text-white flex items-center justify-center font-mono font-black text-[9px]';
         } else {
           btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 border border-slate-200/80';
@@ -1000,8 +1025,11 @@
     // Botão "Ver Todas"
     const btnAll = document.getElementById(`tabBtn_${sIdx}_all`);
     if (btnAll) {
-      if (tabKey === 'all') {
-        btnAll.className = 'px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-xs';
+      const isAll = tabKey === 'all';
+      btnAll.setAttribute('aria-selected', isAll ? 'true' : 'false');
+      btnAll.setAttribute('tabindex', isAll ? '0' : '-1');
+      if (isAll) {
+        btnAll.className = 'px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-sm';
       } else {
         btnAll.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/80';
       }
@@ -1019,6 +1047,29 @@
     }
 
     if (window.lucide && infoEl) window.lucide.createIcons({ root: infoEl });
+  }
+
+  function handleStageTabKeydown(e, sIdx, currentTabKey, periodCount) {
+    if (!e || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const totalPeriods = periodCount || (state.currentScenarios[sIdx] ? state.currentScenarios[sIdx].periods.length : 3);
+    const keys = [];
+    for (let p = 0; p < totalPeriods; p++) keys.push(p);
+    keys.push('all');
+
+    const curIndex = keys.indexOf(currentTabKey);
+    let nextIndex = curIndex === -1 ? 0 : curIndex;
+    if (e.key === 'ArrowRight') nextIndex = (nextIndex + 1) % keys.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (nextIndex - 1 + keys.length) % keys.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = keys.length - 1;
+
+    const nextKey = keys[nextIndex];
+    selectStageTab(sIdx, nextKey, totalPeriods);
+    if (typeof document !== 'undefined') {
+      const targetBtn = document.getElementById(`tabBtn_${sIdx}_${nextKey}`);
+      if (targetBtn && typeof targetBtn.focus === 'function') targetBtn.focus();
+    }
   }
 
   // ----------------------------------------------------
@@ -1163,12 +1214,12 @@
 
     badge.innerHTML = `
       <div class="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
-        <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 text-emerald-800 text-xs font-black border border-emerald-200/80 shadow-xs">
+        <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 text-emerald-800 text-xs font-black border border-emerald-200/80 shadow-sm">
           <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
           Melhor Resultado: ${best.totalOff} Dias Livres (${best.split.join(' + ')} dias)!
         </span>
         ${state.distributeThroughoutYear ? `
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 shadow-2xs">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 shadow-sm">
             <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
             Anti-Fadiga: Pausas espaçadas no ano (≥ 60d entre etapas)
           </span>
@@ -1208,9 +1259,13 @@
           }
           tabsItems.push(`
             <button type="button"
+              role="tab"
+              aria-selected="${pIdx === 0 ? 'true' : 'false'}"
+              tabindex="${pIdx === 0 ? '0' : '-1'}"
               id="tabBtn_${sIdx}_${pIdx}"
               onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, ${pIdx}, ${sc.periods.length})"
-              class="px-3.5 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${pIdx === 0 ? 'bg-slate-900 text-white font-black shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 font-bold border border-slate-200/80'}">
+              onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sIdx}, ${pIdx}, ${sc.periods.length})"
+              class="px-3.5 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${pIdx === 0 ? 'bg-slate-900 text-white font-black shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 font-bold border border-slate-200/80'}">
               <span id="tabBadge_${sIdx}_${pIdx}" class="w-4 h-4 rounded-md ${pIdx === 0 ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'} flex items-center justify-center font-mono font-black text-[9px]">${String(pIdx + 1).padStart(2, '0')}</span>
               <span>Etapa ${pIdx + 1} (${p.length}d)</span>
             </button>
@@ -1219,13 +1274,17 @@
         tabsHtml = `
           <!-- SELETOR DE ETAPAS VIA ABAS (SEGMENTED CONTROL & TIMELINE STEPPER) -->
           <div class="pb-3 border-b border-slate-300">
-            <div class="w-full flex items-center justify-between gap-2 p-1.5 bg-slate-200/90 rounded-2xl border border-slate-300/80 shadow-2xs">
-              <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap max-w-full pb-0.5 sm:pb-0">
+            <div class="w-full flex items-center justify-between gap-2 p-1.5 bg-slate-200/90 rounded-2xl border border-slate-300/80 shadow-sm">
+              <div role="tablist" aria-label="Etapas da Opção ${sIdx + 1}" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap max-w-full pb-0.5 sm:pb-0">
                 ${tabsItems.join('')}
                 <div class="h-4 w-px bg-slate-300/80 shrink-0 mx-1 hidden sm:block"></div>
                 <button type="button"
+                  role="tab"
+                  aria-selected="false"
+                  tabindex="-1"
                   id="tabBtn_${sIdx}_all"
                   onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, 'all', ${sc.periods.length})"
+                  onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sIdx}, 'all', ${sc.periods.length})"
                   class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/80">
                   <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                   <span>Todas</span>
@@ -1404,21 +1463,100 @@
   // ----------------------------------------------------
   // FILTRAGEM RÁPIDA DE CENÁRIOS (AGREGADOR DE BILHETES)
   // ----------------------------------------------------
+  function matchesScenarioFilter(sc, sIdx, filterKey, meta = {}) {
+    const category = ((sc && sc.category) || meta.category || '').toLowerCase();
+    const split = (sc && Array.isArray(sc.split) ? sc.split.join('+') : '') || meta.split || '';
+    const partition = (sc && sc.partitionKey) || meta.partition || '';
+    const wasted = (sc && typeof sc.totalWasted === 'number') ? sc.totalWasted : parseInt(meta.wasted || '0', 10);
+
+    const hasJulyPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
+      p.startDate.getMonth() === 6 || (p.startDate.getMonth() === 5 && p.endDate.getMonth() === 6 && p.endDate.getDate() >= 10)
+    );
+    const hasDecPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
+      p.startDate.getMonth() === 11 || (p.endDate.getMonth() === 11 && p.endDate.getDate() >= 23) || p.endDate.getFullYear() > p.startDate.getFullYear()
+    );
+
+    if (filterKey === 'all') return true;
+    if (filterKey === 'top3') return sIdx < 3;
+    if (filterKey === 'julho') return category.includes('julho') || Boolean(hasJulyPeriod);
+    if (filterKey === 'fim_de_ano') return category.includes('fim de ano') || category.includes('recesso') || Boolean(hasDecPeriod);
+    if (filterKey === '10+10+10') return split === '10+10+10' || partition === '10+10+10';
+    if (filterKey === 'zero_waste') return wasted === 0;
+    return false;
+  }
+
+  function computeScenarioFilterCounts(scenarios) {
+    const list = Array.isArray(scenarios) ? scenarios : [];
+    const counts = {
+      all: list.length,
+      top3: 0,
+      julho: 0,
+      fim_de_ano: 0,
+      '10+10+10': 0,
+      zero_waste: 0
+    };
+    list.forEach((sc, sIdx) => {
+      if (matchesScenarioFilter(sc, sIdx, 'top3')) counts.top3++;
+      if (matchesScenarioFilter(sc, sIdx, 'julho')) counts.julho++;
+      if (matchesScenarioFilter(sc, sIdx, 'fim_de_ano')) counts.fim_de_ano++;
+      if (matchesScenarioFilter(sc, sIdx, '10+10+10')) counts['10+10+10']++;
+      if (matchesScenarioFilter(sc, sIdx, 'zero_waste')) counts.zero_waste++;
+    });
+    return counts;
+  }
+
+  function updateFilterPillCounts(scenarios, activeFilterKey) {
+    if (typeof document === 'undefined') return;
+    const counts = computeScenarioFilterCounts(scenarios);
+    const filterMap = [
+      { key: 'all', id: 'all' },
+      { key: 'top3', id: 'top3' },
+      { key: 'julho', id: 'julho' },
+      { key: 'fim_de_ano', id: 'fim_de_ano' },
+      { key: '10+10+10', id: '10_10_10' },
+      { key: 'zero_waste', id: 'zero_waste' }
+    ];
+
+    filterMap.forEach(({ key, id }) => {
+      const btn = document.getElementById(`filterBtn_${id}`);
+      const badgeEl = document.getElementById(`filterCount_${id}`);
+      const count = counts[key] || 0;
+      const isActive = activeFilterKey === key;
+      const isDisabled = key !== 'all' && count === 0 && !isActive;
+
+      if (badgeEl) {
+        badgeEl.innerText = String(count);
+        if (isActive) {
+          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-amber-400/20 text-amber-200';
+        } else if (isDisabled) {
+          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-400';
+        } else {
+          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600';
+        }
+      }
+
+      if (btn) {
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        btn.disabled = isDisabled;
+        btn.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+        if (isActive) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0';
+        } else if (isDisabled) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-45 bg-slate-50 text-slate-400 border border-slate-200/70 shrink-0';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0';
+        }
+      }
+    });
+  }
+
   function setScenarioFilter(filterKey) {
-    state.activeFilter = filterKey || 'all';
+    const activeKey = filterKey || 'all';
+    state.activeFilter = activeKey;
     savePreferences();
 
-    // 1. Atualiza botões visuais das abas de filtro
-    const filterButtons = typeof document !== 'undefined' ? document.querySelectorAll('.filter-pill') : [];
-    filterButtons.forEach(btn => {
-      btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0';
-    });
-
-    const activeBtnId = filterKey === '10+10+10' ? 'filterBtn_10_10_10' : `filterBtn_${filterKey}`;
-    const activeBtn = typeof document !== 'undefined' ? document.getElementById(activeBtnId) : null;
-    if (activeBtn) {
-      activeBtn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0';
-    }
+    // 1. Atualiza botões visuais, contadores e estados desabilitados das abas de filtro
+    updateFilterPillCounts(state.currentScenarios, activeKey);
 
     // 2. Filtra os cards renderizados no container
     const cards = typeof document !== 'undefined' ? document.querySelectorAll('#scenariosContainer > [id^="scenarioCard_"]') : [];
@@ -1427,33 +1565,17 @@
 
     cards.forEach(card => {
       const sIdx = parseInt(card.getAttribute('data-sidx') || '0', 10);
-      const category = (card.getAttribute('data-category') || '').toLowerCase();
-      const split = card.getAttribute('data-split') || '';
-      const partition = card.getAttribute('data-partition') || '';
-      const wasted = parseInt(card.getAttribute('data-wasted') || '0', 10);
-
       const sc = state.currentScenarios && state.currentScenarios[sIdx];
-      const hasJulyPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
-        p.startDate.getMonth() === 6 || (p.startDate.getMonth() === 5 && p.endDate.getMonth() === 6 && p.endDate.getDate() >= 10)
-      );
-      const hasDecPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
-        p.startDate.getMonth() === 11 || p.endDate.getMonth() === 11 && p.endDate.getDate() >= 23 || p.endDate.getFullYear() > p.startDate.getFullYear()
-      );
+      const meta = {
+        category: card.getAttribute('data-category') || '',
+        split: card.getAttribute('data-split') || '',
+        partition: card.getAttribute('data-partition') || '',
+        wasted: card.getAttribute('data-wasted') || '0'
+      };
 
-      let match = false;
-      if (filterKey === 'all') {
-        match = state.showAllScenarios ? true : sIdx < 5;
-      } else if (filterKey === 'top3') {
-        match = sIdx < 3;
-      } else if (filterKey === 'julho') {
-        match = category.includes('julho') || Boolean(hasJulyPeriod);
-      } else if (filterKey === 'fim_de_ano') {
-        match = category.includes('fim de ano') || category.includes('recesso') || Boolean(hasDecPeriod);
-      } else if (filterKey === '10+10+10') {
-        match = split === '10+10+10' || partition === '10+10+10';
-      } else if (filterKey === 'zero_waste') {
-        match = wasted === 0;
-      }
+      const match = activeKey === 'all'
+        ? (state.showAllScenarios ? true : sIdx < 5)
+        : matchesScenarioFilter(sc, sIdx, activeKey, meta);
 
       if (match) {
         card.style.display = '';
@@ -1466,7 +1588,7 @@
     // 3. Atualiza o texto de contagem no container
     const countEl = typeof document !== 'undefined' ? document.getElementById('filterResultCount') : null;
     if (countEl) {
-      if (filterKey === 'all') {
+      if (activeKey === 'all') {
         countEl.innerText = `${visibleCount} de ${totalCards} opções exibidas`;
       } else {
         countEl.innerText = `${visibleCount} ${visibleCount === 1 ? 'opção encontrada' : 'opções encontradas'}`;
@@ -1507,7 +1629,7 @@
     // 5. Se houver o wrapper de toggle "Ver Mais", gerencia visibilidade e sincroniza botão
     const toggleWrapper = typeof document !== 'undefined' ? document.getElementById('toggleAllScenariosWrapper') : null;
     if (toggleWrapper) {
-      toggleWrapper.style.display = (filterKey === 'all' && totalCards > 5) ? '' : 'none';
+      toggleWrapper.style.display = (activeKey === 'all' && totalCards > 5) ? '' : 'none';
       const toggleBtn = document.getElementById('btnToggleAllScenarios');
       if (toggleBtn) {
         toggleBtn.innerHTML = state.showAllScenarios
@@ -1516,7 +1638,6 @@
         if (window.lucide) window.lucide.createIcons({ root: toggleBtn });
       }
     }
-    // Nenhuma alteração de ícone necessária: cards já possuem SVGs renderizados
   }
 
   // ----------------------------------------------------
@@ -1548,7 +1669,7 @@
 
       return `
         ${gapHtml}
-        <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-2">
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono font-black text-[10px] uppercase">
               <i data-lucide="plane" class="w-3 h-3 text-amber-400"></i> Trecho ${idx + 1} • ${p.length} Dias Oficiais
@@ -1646,6 +1767,9 @@
     const backdrop = typeof document !== 'undefined' ? document.getElementById('boardingPassBackdrop') : null;
     const modal = typeof document !== 'undefined' ? document.getElementById('boardingPassModal') : null;
     if (backdrop && modal) {
+      if (document.activeElement && typeof document.activeElement.focus === 'function') {
+        state._lastFocusedBeforeModal = document.activeElement;
+      }
       if (document.body) document.body.classList.add('printing-boarding-pass');
       backdrop.classList.remove('hidden');
       modal.classList.remove('hidden');
@@ -1654,6 +1778,7 @@
       backdrop.classList.add('opacity-100');
       modal.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
       modal.classList.add('opacity-100', 'scale-100');
+      focusFirstInContainer(modal);
     }
 
     if (typeof window !== 'undefined' && window.lucide && modal) window.lucide.createIcons({ root: modal });
@@ -1662,6 +1787,7 @@
   function closeBoardingPassModal() {
     const backdrop = typeof document !== 'undefined' ? document.getElementById('boardingPassBackdrop') : null;
     const modal = typeof document !== 'undefined' ? document.getElementById('boardingPassModal') : null;
+    const wasOpen = modal && !modal.classList.contains('hidden');
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.remove('printing-boarding-pass');
     }
@@ -1674,6 +1800,13 @@
         backdrop.classList.add('hidden');
         modal.classList.add('hidden');
       }, 300);
+    }
+    if (wasOpen && state._lastFocusedBeforeModal && typeof state._lastFocusedBeforeModal.focus === 'function') {
+      const target = state._lastFocusedBeforeModal;
+      state._lastFocusedBeforeModal = null;
+      if (typeof document === 'undefined' || document.contains(target)) {
+        target.focus();
+      }
     }
   }
 
@@ -1788,12 +1921,13 @@
     const btn = document.getElementById(`btnCompare_${sIdx}`);
     if (!btn) return;
     const isCompared = state.comparedScenarios && state.comparedScenarios.includes(sIdx);
+    btn.setAttribute('aria-pressed', isCompared ? 'true' : 'false');
     if (isCompared) {
-      btn.className = 'px-3 py-2 rounded-xl border border-amber-500 bg-amber-400 text-slate-950 font-black text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs ring-2 ring-amber-400/40';
+      btn.className = 'px-3 py-2 rounded-xl border border-amber-500 bg-amber-400 text-slate-950 font-black text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm ring-2 ring-amber-400/40';
       btn.setAttribute('aria-label', `Remover Opção ${sIdx + 1} da comparação`);
       btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-slate-950"></i><span>Comparando</span>`;
     } else {
-      btn.className = 'px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs';
+      btn.className = 'px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm';
       btn.setAttribute('aria-label', `Adicionar Opção ${sIdx + 1} à comparação`);
       btn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-500"></i><span>Comparar</span>`;
     }
@@ -1814,6 +1948,9 @@
 
     const drawer = document.getElementById('comparatorDrawer');
     const backdrop = document.getElementById('comparatorBackdrop');
+    if (document.activeElement && typeof document.activeElement.focus === 'function') {
+      state._lastFocusedBeforeDrawer = document.activeElement;
+    }
     if (drawer) {
       drawer.classList.remove('translate-x-full');
     }
@@ -1822,18 +1959,27 @@
       backdrop.classList.add('opacity-100', 'pointer-events-auto');
     }
     renderComparatorDrawer();
+    if (drawer) focusFirstInContainer(drawer);
   }
 
   function closeComparatorDrawer() {
     if (typeof document === 'undefined') return;
     const drawer = document.getElementById('comparatorDrawer');
     const backdrop = document.getElementById('comparatorBackdrop');
+    const wasOpen = drawer && !drawer.classList.contains('translate-x-full');
     if (drawer) {
       drawer.classList.add('translate-x-full');
     }
     if (backdrop) {
       backdrop.classList.add('opacity-0', 'pointer-events-none');
       backdrop.classList.remove('opacity-100', 'pointer-events-auto');
+    }
+    if (wasOpen && state._lastFocusedBeforeDrawer && typeof state._lastFocusedBeforeDrawer.focus === 'function') {
+      const target = state._lastFocusedBeforeDrawer;
+      state._lastFocusedBeforeDrawer = null;
+      if (document.contains(target)) {
+        target.focus();
+      }
     }
   }
 
@@ -2040,7 +2186,7 @@
       });
 
       return `
-        <div class="bg-white rounded-2xl border-2 ${isTopRanked ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-300'} p-5 space-y-4 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-2xl border-2 ${isTopRanked ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-300'} p-5 space-y-4 shadow-sm flex flex-col justify-between">
           <div class="space-y-4">
             <!-- CABEÇALHO DA COLUNA -->
             <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -2067,7 +2213,7 @@
             </div>
 
             <!-- KPI PRINCIPAL: DESCANSO REAL CONTÍNUO -->
-            <div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-0.5 shadow-xs">
+            <div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-0.5 shadow-sm">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Descanso Real Contínuo</span>
               <div class="text-3xl font-black font-mono text-amber-400">
                 ${sc.totalOff} <span class="text-sm font-sans font-bold text-slate-300">dias livres</span>
@@ -2121,7 +2267,7 @@
     const fullHtml = `
       <div class="space-y-6">
         <!-- SÍNTESE ANALÍTICA -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-start gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start gap-3">
           <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
             <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
           </div>
@@ -2223,12 +2369,63 @@
     runSimulation(false);
   }
 
-  // Listener global para fechar drawer e modal com tecla Escape
+  // ----------------------------------------------------
+  // ACESSIBILIDADE: FOCUS TRAP PARA MODAIS E DRAWERS
+  // ----------------------------------------------------
+  const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function getFocusableElements(container) {
+    if (!container || typeof container.querySelectorAll !== 'function') return [];
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => {
+      if (el.offsetParent === null && typeof window !== 'undefined' && window.getComputedStyle) {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+      }
+      return true;
+    });
+  }
+
+  function focusFirstInContainer(container) {
+    const focusables = getFocusableElements(container);
+    if (focusables.length > 0 && typeof focusables[0].focus === 'function') {
+      focusables[0].focus();
+    }
+  }
+
+  function trapFocusInContainer(e, container) {
+    const focusables = getFocusableElements(container);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !container.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  // Listener global para tecla Escape e Focus Trap (Tab) em modal e drawer ativos
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeComparatorDrawer();
         closeBoardingPassModal();
+        return;
+      }
+      if (e.key === 'Tab' && typeof document !== 'undefined') {
+        const modal = document.getElementById('boardingPassModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          trapFocusInContainer(e, modal);
+          return;
+        }
+        const drawer = document.getElementById('comparatorDrawer');
+        if (drawer && !drawer.classList.contains('translate-x-full')) {
+          trapFocusInContainer(e, drawer);
+        }
       }
     });
   }
@@ -2237,6 +2434,7 @@
   if (typeof window !== 'undefined') {
     window.OtimizaApp = {
       state,
+      showToast,
       setProfile,
       setSplit,
       setVacationDays,
@@ -2250,6 +2448,7 @@
       toggleScenario,
       toggleMiniCalendar,
       selectStageTab,
+      handleStageTabKeydown,
       selectScenarioForRibbon,
       runSimulation,
       copyScenarioSummary,
@@ -2273,6 +2472,7 @@
       buildBadgesHtml,
       buildPeriodHtml,
       buildScenarioCardHtml,
+      computeScenarioFilterCounts,
       setScenarioFilter,
       openBoardingPassModal,
       closeBoardingPassModal,
@@ -2285,6 +2485,7 @@
     };
 
     // Atalhos globais para eventos inline do HTML
+    window.showToast = showToast;
     window.setProfile = setProfile;
     window.setSplit = setSplit;
     window.setVacationDays = setVacationDays;
@@ -2299,6 +2500,7 @@
     window.toggleScenario = toggleScenario;
     window.toggleMiniCalendar = toggleMiniCalendar;
     window.selectStageTab = selectStageTab;
+    window.handleStageTabKeydown = handleStageTabKeydown;
     window.selectScenarioForRibbon = selectScenarioForRibbon;
     window.runSimulation = runSimulation;
     window.copyScenarioSummary = copyScenarioSummary;
@@ -2320,6 +2522,7 @@
     window.renderExcludedPeriods = renderExcludedPeriods;
     window.toggleRibbonCollapse = toggleRibbonCollapse;
     window.toggleShowAllScenarios = toggleShowAllScenarios;
+    window.computeScenarioFilterCounts = computeScenarioFilterCounts;
     window.setScenarioFilter = setScenarioFilter;
     window.openBoardingPassModal = openBoardingPassModal;
     window.closeBoardingPassModal = closeBoardingPassModal;
@@ -2346,6 +2549,7 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       selectStageTab,
+      handleStageTabKeydown,
       getScenarioStrategicTheme: resolveScenarioTheme,
       showToast,
       toggleCompareScenario,
@@ -2368,6 +2572,8 @@
       buildBadgesHtml,
       buildPeriodHtml,
       buildScenarioCardHtml,
+      matchesScenarioFilter,
+      computeScenarioFilterCounts,
       setScenarioFilter,
       openBoardingPassModal,
       closeBoardingPassModal,

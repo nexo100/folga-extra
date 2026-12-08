@@ -33,29 +33,29 @@
     const splitKey = sc.split ? sc.split.join('+') : '';
 
     if (sIdx === 0 || sc.category === 'Campeã') {
-      html += `<span class="bg-amber-100 text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider shadow-2xs flex items-center gap-1.5"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-700"></i> Campeã</span>`;
+      html += `<span class="bg-amber-100 text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-700"></i> Campeã</span>`;
     } else if (sIdx === 1 || sc.category === 'Campeã Alternativa') {
-      html += `<span class="bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-2xs"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-600"></i> Campeã Alternativa</span>`;
+      html += `<span class="bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-600"></i> Campeã Alternativa</span>`;
     } else if (sc.category === 'Férias de Julho' || sc.category === 'Férias de Julho Alternativa') {
-      html += `<span class="bg-sky-50 text-sky-900 border border-sky-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="sun" class="w-3.5 h-3.5 text-sky-600"></i> Férias de Julho</span>`;
+      html += `<span class="bg-sky-50 text-sky-900 border border-sky-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="sun" class="w-3.5 h-3.5 text-sky-600"></i> Férias de Julho</span>`;
     } else if (sc.category === 'Recesso Fim de Ano' || sc.category === 'Recesso Fim de Ano Alternativo') {
-      html += `<span class="bg-purple-50 text-purple-900 border border-purple-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="calendar-heart" class="w-3.5 h-3.5 text-purple-600"></i> Recesso Fim de Ano</span>`;
+      html += `<span class="bg-purple-50 text-purple-900 border border-purple-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="calendar-heart" class="w-3.5 h-3.5 text-purple-600"></i> Recesso Fim de Ano</span>`;
     } else if (sc.category === 'Outono / Páscoa') {
-      html += `<span class="bg-orange-50 text-orange-900 border border-orange-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="flower" class="w-3.5 h-3.5 text-orange-600"></i> Outono / Páscoa</span>`;
+      html += `<span class="bg-orange-50 text-orange-900 border border-orange-300 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="flower" class="w-3.5 h-3.5 text-orange-600"></i> Outono / Páscoa</span>`;
     } else if (partitionKey === '10+10+10' || splitKey === '10+10+10') {
-      html += `<span class="bg-slate-100 text-slate-800 border border-slate-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="star" class="w-3.5 h-3.5 text-slate-600"></i> 10+10+10</span>`;
+      html += `<span class="bg-slate-100 text-slate-800 border border-slate-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="star" class="w-3.5 h-3.5 text-slate-600"></i> 10+10+10</span>`;
     } else if (partitionKey === '15+10+5') {
-      html += `<span class="bg-indigo-50 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="zap" class="w-3.5 h-3.5 text-indigo-600"></i> 15+10+5</span>`;
+      html += `<span class="bg-indigo-50 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="zap" class="w-3.5 h-3.5 text-indigo-600"></i> 15+10+5</span>`;
     } else {
-      html += `<span class="bg-slate-100 text-slate-800 border border-slate-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-slate-600"></i> Alta Alavancagem</span>`;
+      html += `<span class="bg-slate-100 text-slate-800 border border-slate-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-slate-600"></i> Alta Alavancagem</span>`;
     }
 
     if (sc.totalWasted === 0) {
-      html += `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i> Desperdício Zero</span>`;
+      html += `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i> Desperdício Zero</span>`;
     }
 
     if (distributeThroughoutYear) {
-      html += `<span class="bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i> Anti-Fadiga</span>`;
+      html += `<span class="bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i> Anti-Fadiga</span>`;
     }
     return html;
   }
@@ -72,7 +72,7 @@
       const colorClass = isFacultativo
         ? 'bg-blue-50 text-blue-900 border border-blue-300'
         : 'bg-amber-100 text-amber-950 border border-amber-300';
-      return `<span class="${colorClass} px-2.5 py-0.5 rounded-lg text-[10px] font-bold shadow-2xs">${h.name}</span>`;
+      return `<span class="${colorClass} px-2.5 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">${h.name}</span>`;
     }).join(' ');
 
     const endStatusHtml = p.wastedEndDays === 0
@@ -92,12 +92,12 @@
           <div class="absolute inset-0 flex items-center" aria-hidden="true">
             <div class="w-full border-t-2 border-dashed border-slate-400"></div>
           </div>
-          <div class="relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-300 border-2 border-slate-400 text-slate-800 text-xs shadow-xs font-bold">
+          <div class="relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-300 border-2 border-slate-400 text-slate-800 text-xs shadow-sm font-bold">
             <div class="w-2 h-2 rounded-full ${isAntiFadiga ? 'bg-teal-500' : 'bg-slate-600'}"></div>
             <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-700"></i>
             <span>Intervalo de Trabalho: <strong class="text-slate-950 font-mono font-bold">${gapDays} dias</strong> <span class="text-slate-700 font-medium">(~${monthsStr} de recarga)</span></span>
             ${isAntiFadiga ? `
-              <span class="ml-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-teal-50 text-teal-800 border border-teal-200/80 flex items-center gap-1 shadow-2xs">
+              <span class="ml-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-teal-50 text-teal-800 border border-teal-200/80 flex items-center gap-1 shadow-sm">
                 <i data-lucide="shield-check" class="w-3 h-3 text-teal-600"></i> Espaçamento Anti-Fadiga
               </span>
             ` : ''}
@@ -112,14 +112,14 @@
         <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
           ${pIdx > 0 ? `
             <button type="button" onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, ${pIdx - 1}, ${sc.periods.length})"
-              class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
+              class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm">
               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
               <span>Etapa ${pIdx} (${sc.periods[pIdx - 1].length}d)</span>
             </button>
           ` : '<div></div>'}
           ${pIdx < sc.periods.length - 1 ? `
             <button type="button" onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, ${pIdx + 1}, ${sc.periods.length})"
-              class="px-3.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 hover:bg-slate-800 text-white font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+              class="px-3.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 hover:bg-slate-800 text-white font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm">
               <span>Próxima: Etapa ${pIdx + 2} (${sc.periods[pIdx + 1].length}d)</span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
@@ -144,19 +144,19 @@
           <!-- HEADER DA ETAPA -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-amber-200/80 pb-3">
             <div class="flex items-center gap-2.5">
-              <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">${String(pIdx + 1).padStart(2, '0')}</span>
+              <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono font-black text-xs flex items-center justify-center shrink-0 shadow-sm">${String(pIdx + 1).padStart(2, '0')}</span>
               <span class="font-extrabold text-slate-900 text-sm tracking-tight">Etapa ${pIdx + 1} • <span class="font-mono">${p.length}</span> Dias Marcados</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               ${p.compDaysApplied > 0 ? `
-                <span class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs" title="Aplicação de ${p.compDaysApplied} dias de banco de horas">
+                <span class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-sm" title="Aplicação de ${p.compDaysApplied} dias de banco de horas">
                   <i data-lucide="clock" class="w-3 h-3 text-sky-600"></i> +${p.compDaysApplied}d Banco
                 </span>
               ` : ''}
-              <span class="text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
+              <span class="text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg shadow-sm">
                 🔥 ${p.totalOff} Dias Livres
               </span>
-              <span class="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs">
+              <span class="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-sm">
                 <i data-lucide="trending-up" class="w-3 h-3 text-slate-500"></i> ${p.leverage}x
               </span>
             </div>
@@ -227,7 +227,7 @@
               ` : '<span class="text-[11px] text-slate-500 font-medium">Sem feriados adicionais na etapa</span>'}
             </div>
 
-            <button type="button" onclick="event.stopPropagation(); window.OtimizaApp.toggleMiniCalendar(${sIdx}, ${pIdx})" class="self-start sm:self-auto text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs">
+            <button type="button" onclick="event.stopPropagation(); window.OtimizaApp.toggleMiniCalendar(${sIdx}, ${pIdx})" class="self-start sm:self-auto text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm">
               <i data-lucide="chevron-up" id="btnCalendarIcon_${sIdx}_${pIdx}" class="w-3.5 h-3.5 text-slate-600"></i>
               <span id="btnCalendarText_${sIdx}_${pIdx}">Ocultar Calendário</span>
             </button>
@@ -252,8 +252,8 @@
     const topAccentClass = 'bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500';
 
     const optionBadgeHtml = (isChampion || sIdx === 0)
-      ? `<span class="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 border border-amber-500 shadow-xs flex items-center gap-1"><i data-lucide="crown" class="w-3.5 h-3.5 text-slate-950"></i> OPÇÃO ${String(sIdx + 1).padStart(2, '0')}</span>`
-      : `<span class="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 border border-slate-700 shadow-2xs">OPÇÃO ${String(sIdx + 1).padStart(2, '0')}</span>`;
+      ? `<span class="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 border border-amber-500 shadow-sm flex items-center gap-1"><i data-lucide="crown" class="w-3.5 h-3.5 text-slate-950"></i> OPÇÃO ${String(sIdx + 1).padStart(2, '0')}</span>`
+      : `<span class="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 border border-slate-700 shadow-sm">OPÇÃO ${String(sIdx + 1).padStart(2, '0')}</span>`;
 
     const datesSummary = sc.periods.map(p => `${formatDate(p.startDate).slice(0, 5)} a ${formatDate(p.endDate).slice(0, 5)}`).join('  •  ');
     const hiddenAttr = `${isHidden ? 'style="display: none;" ' : ''}data-extra-scenario="${sIdx >= 5 ? 'true' : 'false'}"`;
@@ -263,7 +263,7 @@
       const m = MONTH_SHORT[p.startDate.getMonth()];
       const isLast = idx === sc.periods.length - 1;
       return `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200 font-mono font-semibold text-[11px] shadow-2xs">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200 font-mono font-semibold text-[11px] shadow-sm">
           <i data-lucide="plane-takeoff" class="w-3 h-3 text-amber-600"></i>
           <span>${m}: ${p.length}d</span>
           <span class="text-slate-400">(${p.totalOff}d)</span>
@@ -279,7 +279,7 @@
         </span>
         ${routeSteps}
         <span class="text-slate-400 font-bold text-xs select-none">➔</span>
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono font-bold text-[11px] shadow-2xs">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono font-bold text-[11px] shadow-sm">
           <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>
           <span>${sc.totalOff}d livres</span>
         </span>
@@ -315,7 +315,7 @@
               </h4>
             </div>
             <div class="pt-0.5">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold ${theme.style} border shadow-2xs">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold ${theme.style} border shadow-sm">
                 ${theme.text}
               </span>
             </div>
@@ -329,7 +329,7 @@
 
           <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
             <div class="grid grid-cols-3 sm:flex items-center gap-2">
-              <div class="bg-slate-950 text-amber-300 border-2 border-slate-800 px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-xs text-right sm:min-w-[80px]">
+              <div class="bg-slate-950 text-amber-300 border-2 border-slate-800 px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-sm text-right sm:min-w-[80px]">
                 <span class="text-[9px] uppercase font-black text-amber-400/90 block tracking-wider">Descanso</span>
                 <span class="text-base sm:text-xl font-black text-amber-300 font-mono tabular-nums leading-none">${sc.totalOff}d</span>
               </div>
@@ -347,13 +347,19 @@
               <button type="button"
                 id="btnCompare_${sIdx}"
                 onclick="event.stopPropagation(); window.OtimizaApp.toggleCompareScenario(${sIdx})"
+                aria-pressed="${isCompared ? 'true' : 'false'}"
                 aria-label="${isCompared ? 'Remover Opção ' + (sIdx + 1) + ' da comparação' : 'Adicionar Opção ' + (sIdx + 1) + ' à comparação'}"
-                class="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border ${isCompared ? 'border-amber-500 bg-amber-400 text-slate-950 font-black shadow-xs ring-2 ring-amber-400/40' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold shadow-2xs'} text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
+                class="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border ${isCompared ? 'border-amber-500 bg-amber-400 text-slate-950 font-black shadow-sm ring-2 ring-amber-400/40' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold shadow-sm'} text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
                 <i data-lucide="${isCompared ? 'check' : 'plus'}" class="w-3.5 h-3.5 ${isCompared ? 'text-slate-950' : 'text-slate-500'}"></i>
                 <span>${isCompared ? 'Comparando' : 'Comparar'}</span>
               </button>
 
-              <button type="button" aria-label="Expandir detalhes da opção" class="w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 bg-white flex items-center justify-center transition-all shadow-xs cursor-pointer shrink-0">
+              <button type="button"
+                id="scenarioToggleBtn_${sIdx}"
+                aria-expanded="${isChampion ? 'true' : 'false'}"
+                aria-controls="scenarioBody_${sIdx}"
+                aria-label="${isChampion ? 'Recolher detalhes da opção ' + (sIdx + 1) : 'Expandir detalhes da opção ' + (sIdx + 1)}"
+                class="w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 bg-white flex items-center justify-center transition-all shadow-sm cursor-pointer shrink-0">
                 <i data-lucide="chevron-down" id="scenarioBtnIcon_${sIdx}" class="w-4 h-4 transition-transform duration-200 ${isChampion ? 'rotate-180' : ''}"></i>
               </button>
             </div>
@@ -361,7 +367,7 @@
         </div>
 
         <!-- ACCORDION BODY (COLLAPSIBLE) -->
-        <div id="scenarioBody_${sIdx}" class="${isChampion ? '' : 'hidden'} border-t-2 border-amber-300/60 p-5 sm:p-6 space-y-4 bg-white/40 backdrop-blur-xs">
+        <div id="scenarioBody_${sIdx}" class="${isChampion ? '' : 'hidden'} border-t-2 border-amber-300/60 p-5 sm:p-6 space-y-4 bg-white/40 backdrop-blur-sm">
           ${tabsHtml}
           ${periodsBodyHtml}
 
@@ -371,15 +377,15 @@
               <i data-lucide="ticket" class="w-4 h-4 text-slate-950"></i>
               <span>Emitir Bilhete de Embarque</span>
             </button>
-            <button type="button" onclick="window.OtimizaApp.selectScenarioForRibbon(${sIdx}, true)" id="ribbonActiveBtn_${sIdx}" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 ${isRibbonActive ? 'bg-slate-200 text-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700'} text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <button type="button" onclick="window.OtimizaApp.selectScenarioForRibbon(${sIdx}, true)" id="ribbonActiveBtn_${sIdx}" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 ${isRibbonActive ? 'bg-slate-200 text-slate-900' : 'bg-white hover:bg-slate-50 text-slate-700'} text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
               <i data-lucide="${isRibbonActive ? 'check' : 'activity'}" class="w-4 h-4 ${isRibbonActive ? 'text-emerald-600' : 'text-slate-500'}"></i>
               <span>${isRibbonActive ? 'Ativo na Fita Anual' : 'Destacar na Fita Anual'}</span>
             </button>
-            <button type="button" onclick="window.OtimizaApp.copyScenarioSummary(${sIdx}, this)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <button type="button" onclick="window.OtimizaApp.copyScenarioSummary(${sIdx}, this)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
               <i data-lucide="copy" class="w-4 h-4 text-slate-500"></i>
               <span>Copiar Resumo (SEI / WhatsApp)</span>
             </button>
-            <button type="button" onclick="window.OtimizaApp.downloadScenarioICS(${sIdx})" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <button type="button" onclick="window.OtimizaApp.downloadScenarioICS(${sIdx})" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
               <i data-lucide="calendar-plus" class="w-4 h-4 text-white"></i>
               <span>Baixar Calendário (.ICS)</span>
             </button>

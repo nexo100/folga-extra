@@ -10,6 +10,7 @@ app.disable('x-powered-by');
 // Serve public static assets only (avoid exposing server/config/dotfiles)
 app.use('/js', express.static(path.join(__dirname, 'js')));
 app.use('/icons', express.static(path.join(__dirname, 'icons')));
+app.use('/vendor', express.static(path.join(__dirname, 'vendor')));
 
 app.get('/manifest.json', (_req, res) => {
   res.sendFile(path.join(__dirname, 'manifest.json'));

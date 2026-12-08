@@ -1,7 +1,7 @@
 # Otimiza Férias • Planejador Inteligente de Férias (UFBA / Salvador)
 
-> **Versão:** 3.6.0 • **Compatibilidade:** Navegadores Modernos (PWA Offline-First / Zero Dependência de Build)  
-> **Status de Qualidade:** 100% dos Testes Automatizados Aprovados (33/33 em `node test_suite.js`)  
+> **Versão:** 3.7.0 • **Compatibilidade:** Navegadores Modernos (PWA 100% Offline-First com Assets Locais)  
+> **Status de Qualidade:** 100% dos Testes Automatizados Aprovados (33/33 em `node test_suite.js` + 7/7 em `node test_regressions.js`)  
 > **Documentos de Referência:** [`REGRAS_ALGORITMO.md`](./REGRAS_ALGORITMO.md) • [`GUIA_CORES_SISTEMA.md`](./GUIA_CORES_SISTEMA.md) • [`STATUS_PROJETO.md`](./STATUS_PROJETO.md) • [`ROADMAP_IDEIAS.md`](./ROADMAP_IDEIAS.md)
 
 ---
@@ -80,9 +80,9 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
   * Botão de cópia rápida do comparativo para a área de transferência.
 * **Design Limpo e Autônomo:** Sem botões de decisão invasivos ("Adotar") e sem tags temáticas dentro do painel, garantindo foco 100% técnico para o servidor.
 
-### 10. PWA Offline-First (Progressive Web App)
-* **Instalável:** Suporte nativo para adição à tela inicial em dispositivos móveis e desktops através do manifesto e prompt guiado.
-* **100% Funcional Sem Internet:** Service Worker (`otimiza-ferias-v3.6.0`) com estratégia Cache-First dinâmico para todos os scripts, fontes e folhas de estilo.
+### 10. PWA 100% Offline-First (Progressive Web App)
+* **Instalável (Desktop, Android e iOS):** Manifesto completo com ícones vetoriais SVG, PNG (`192x192`, `512x512`), `maskable` (`512x512`) e `apple-touch-icon` (`180x180`), além de prompt guiado de instalação (inclusive instruções para Safari no iOS) e aviso discreto de modo offline.
+* **100% Funcional Sem Internet desde o Primeiro Acesso:** Service Worker (`otimiza-ferias-v3.7.0`) com pré-cache integral de todos os módulos JS e assets locais compilados (`vendor/styles.css` via Tailwind CSS v3 CLI, `vendor/lucide.min.js` e `vendor/confetti.min.js`), sem dependência de CDNs de runtime.
 
 ### 11. Janela Temporal Personalizada e Períodos a Evitar (Ponto 2)
 * **Alcance de 1 ou 2 Anos (Art. 77 Lei 8.112/90):** Permite iniciar a busca em data arbitrária (ex.: `03/05/2027`) e projetar o usufruto ao longo de 1 Ano (12 meses) ou 2 Anos (24 meses), cobrindo acúmulo legal de até 2 exercícios.
@@ -90,8 +90,9 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
 * **Buffer Dinâmico de DP & Fita Panorâmica:** Matriz combinatória com buffer estendido (`maxDay = totalWindowDays + offset + 140`) suportando janelas de até 24 meses sem perda de candidatos tardios.
 * **Zero Falsa Equivalência:** Contagem escopada de feriados sincronizada estritamente com a janela temporal ativa e refletida nas exportações.
 
-### 12. Agregador de Passagens de Férias & Gamificação (v3.4.0 – v3.6.0)
-* **Filtros Rápidos de Rotas:** Pílulas táteis no topo dos resultados (`Todas as Opções`, `👑 Top 3 Melhores`, `🏖️ Férias de Julho`, `🎄 Fim de Ano`, `⚖️ 10+10+10`, `🎯 Desperdício Zero`) no padrão dos grandes buscadores de voos, com estado vazio amigável e botão de restauração.
+### 12. Agregador de Passagens de Férias, Acessibilidade & Gamificação (v3.4.0 – v3.7.0)
+* **Filtros Rápidos de Rotas com Contagem Dinâmica:** Pílulas táteis no topo dos resultados (`Todas as Opções`, `👑 Top 3 Melhores`, `🏖️ Férias de Julho`, `🎄 Fim de Ano`, `⚖️ 10+10+10`, `🎯 Desperdício Zero`) com badge numérico em tempo real, desabilitação visual automática para recortes zerados e estado vazio amigável.
+* **Acessibilidade Avançada:** *Focus trap* e restauração de foco ao abrir/fechar o Cartão de Embarque (`#boardingPassModal`) e o Comparador Lateral (`#comparatorDrawer`), navegação por setas (`←`/`→`/`Home`/`End`) nas abas de etapas (`role="tablist"`/`role="tab"`) e atributos `aria-expanded`, `aria-controls` e `aria-pressed` sincronizados.
 * **Mini-Rota de Voo em Linha Única:** Rota visual compacta no card (`Rota: 🛫 Jan: 10d ➔ 🛫 Jun: 10d ➔ 🛫 Dez: 10d ➔ 51d livres`), evitando poluição de badges e focando no itinerário.
 * **Memória do Navegador (`localStorage`):** Salva automaticamente as preferências do servidor (cota, exercício, lotação, parcelamento, jornada, restrições e feriados customizados).
 * **Cartão de Embarque Oficial de Férias:** Pop-up gamificado em formato de bilhete de companhia aérea, com código de barras, trechos, conexões, impressão limpa (`@media print`) e validação legal.
@@ -112,19 +113,31 @@ folga-extra/  (Aplicação: Otimiza Férias • UFBA)
 │   ├── render.js         # Motor desacoplado de renderização de componentes, cards, boarding pass e tabela SEI
 │   └── app.js            # Controlador reativo da interface, toasts, janela personalizada, persistência e estado global
 ├── icons/
-│   └── icon.svg          # Ícone vetorial oficial PWA
-├── index.html            # Interface SPA semântica com Tailwind CDN e ícones Lucide
-├── manifest.json         # Manifesto PWA (Otimiza Férias) para instalação no celular e desktop
-├── sw.js                 # Service Worker (Estratégia Cache-First para funcionamento 100% offline)
-├── server.js             # Servidor estático Express seguro para execução local/preview (porta 3000)
-├── package.json          # Scripts de execução (`dev`, `build`, `lint`) e dependência do servidor local
-├── test_suite.js         # Bateria de 33 testes automatizados de regras de negócio e design
-├── GUIA_CORES_SISTEMA.md # Inventário e auditoria exaustiva de todas as 8 famílias de cores
-├── REGRAS_ALGORITMO.md   # Fonte única da verdade das regras jurídicas e matemáticas
-├── STATUS_PROJETO.md     # Histórico técnico e resumo executivo de handoff
-├── ESTRUTURA_PROJETO.md  # Mapa estrutural completo do repositório
-├── ROADMAP_IDEIAS.md     # Banco organizado de ideias futuras (Travel UX, Copiloto, Regras, Offline)
-└── README.md             # Este documento
+│   ├── icon.svg             # Ícone vetorial oficial PWA
+│   ├── icon-192.png         # Ícone PNG 192x192 (any)
+│   ├── icon-512.png         # Ícone PNG 512x512 (any)
+│   ├── icon-maskable-512.png # Ícone adaptativo maskable 512x512
+│   └── apple-touch-icon.png # Ícone iOS Safari 180x180
+├── src/
+│   └── input.css            # Entrada Tailwind CSS v3 + regras de foco, redução de movimento e @media print
+├── vendor/
+│   ├── styles.css           # Tailwind CSS v3 compilado e minificado localmente
+│   ├── lucide.min.js        # Biblioteca de ícones Lucide local (offline)
+│   └── confetti.min.js      # Efeito de confetti local (offline)
+├── tailwind.config.js       # Configuração local Tailwind CSS v3 (paleta brand/ufba e fontes)
+├── index.html               # Interface SPA semântica consumindo assets 100% locais
+├── manifest.json            # Manifesto PWA (Otimiza Férias) para instalação no celular e desktop
+├── sw.js                    # Service Worker (otimiza-ferias-v3.7.0, Cache-First offline completo)
+├── server.js                # Servidor estático Express seguro para execução local/preview (porta 3000)
+├── package.json             # Scripts (`dev`, `build:css`, `build`, `lint`, `test`) e dependências
+├── test_suite.js            # Bateria principal de 33 testes automatizados de regras de negócio e design
+├── test_regressions.js      # Suíte complementar de regressão (v3.6.0–v3.7.0: PWA, filtros, ARIA, persistência)
+├── GUIA_CORES_SISTEMA.md    # Inventário e auditoria exaustiva de todas as 8 famílias de cores
+├── REGRAS_ALGORITMO.md      # Fonte única da verdade das regras jurídicas e matemáticas
+├── STATUS_PROJETO.md        # Histórico técnico e resumo executivo de handoff
+├── ESTRUTURA_PROJETO.md     # Mapa estrutural completo do repositório
+├── ROADMAP_IDEIAS.md        # Banco organizado de ideias futuras (Travel UX, Copiloto, Regras, Offline)
+└── README.md                # Este documento
 ```
 
 ---
@@ -134,8 +147,15 @@ folga-extra/  (Aplicação: Otimiza Férias • UFBA)
 Para garantir que nenhuma alteração de layout ou interface quebre a precisão dos cálculos jurídicos e matemáticos, o projeto conta com uma suíte de testes rigorosa executada via Node.js nativo (sem dependências externas):
 
 ```bash
-# Execução completa (todas as suítes - 33 testes)
+# Execução completa (33 testes principais + 7 testes complementares de regressão)
+npm test
+
+# Execução individual das suítes:
 node test_suite.js
+node test_regressions.js
+
+# Recompilar CSS local Tailwind v3 + validar sintaxe e todas as suítes:
+npm run build
 
 # Execuções focadas e ultrarrápidas por domínio:
 node test_suite.js --core     # Regras jurídicas, computus e motor matemático (24 testes)

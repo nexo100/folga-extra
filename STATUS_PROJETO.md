@@ -1,6 +1,6 @@
 # DOCUMENTO DE TRANSIÇÃO E ESTADO DO PROJETO (HANDOFF)
 **Projeto:** Otimiza Férias (UFBA) — Planejador Inteligente de Férias e Descanso  
-**Versão Atual:** v3.6.0  
+**Versão Atual:** v3.7.0  
 **Caminho Local Oficial:** `C:\Users\nexo\github\folga-extra` *(slug histórico do repositório)*  
 **Repositório GitHub:** `https://github.com/nexo100/folga-extra`  
 **Conversa de Origem:** [🔗 Análise e Reprodução de Site](conversation://f1f763d6-076e-4543-a905-f0eaa0736efd)  
@@ -11,7 +11,7 @@
 
 ## 1. RESUMO EXECUTIVO DO ESTADO ATUAL
 
-O projeto encontra-se em estado maduro, com arquitetura desacoplada, alta fidelidade à legislação (Lei 8.112/90) e suíte de testes 100% verde (**33 / 33 testes aprovados**). Todas as regras de negócio, interface visual, PWA offline e diretrizes de governança/segurança estão plenamente implementadas e gravadas em disco.
+O projeto encontra-se em estado maduro, 100% offline-first com assets locais compilados, arquitetura desacoplada, alta fidelidade à legislação (Lei 8.112/90) e baterias de testes 100% verdes (**33 / 33 em `test_suite.js` + 7 / 7 em `test_regressions.js`**). Todas as pendências técnicas e de polimento foram encerradas, deixando o caminho livre para as rodadas criativas do [`ROADMAP_IDEIAS.md`](./ROADMAP_IDEIAS.md).
 
 ---
 
@@ -205,6 +205,25 @@ O painel de controle superior foi reestruturado de forma harmoniosa, com alturas
 
 ---
 
+### Q. PWA 100% Offline Local, Normalização Tailwind v3, Contadores de Filtros & Acessibilidade Avançada (v3.7.0)
+- **Compilação Local de Tailwind CSS v3 & Zero CDN de Runtime:**
+  * Criados `tailwind.config.js` e `src/input.css`, compilando `vendor/styles.css` (~48KB minificado) localmente via `npm run build:css`.
+  * Empacotados `vendor/lucide.min.js` e `vendor/confetti.min.js` localmente e removidos todos os CDNs externos de runtime (`cdn.tailwindcss.com`, `unpkg.com/lucide`, `canvas-confetti`) do `index.html`.
+  * Normalizadas 100% das classes incompatíveis com Tailwind v3 (`shadow-xs`, `shadow-2xs`, `backdrop-blur-xs`) para `shadow-sm` e `backdrop-blur-sm` em `index.html`, `js/app.js`, `js/render.js`, `js/ribbon.js` e `js/mini-calendar.js`.
+- **PWA Completo & Ícones PNG Dedicados:**
+  * Gerados ícones PNG oficiais (`icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png` e `icons/apple-touch-icon.png`) a partir de `icons/icon.svg`, declarados separadamente como `any` e `maskable` no `manifest.json`.
+  * `sw.js` atualizado para `otimiza-ferias-v3.7.0` pré-cacheando todo o bundle `/vendor/*` e `/icons/*`; adicionado toast de orientação de instalação no iOS Safari e alerta discreto ao entrar em modo offline.
+- **Contadores Dinâmicos nos Filtros Rápidos (`#scenarioFiltersBar`):**
+  * Adicionada função compartilhada `computeScenarioFilterCounts()` exibindo contadores em tempo real em cada pílula (`#filterCount_*`) e desabilitando visualmente (`disabled` / `aria-disabled`) filtros zerados (mantendo `Todas as Opções` sempre ativa).
+- **Acessibilidade Avançada (ARIA, Focus Trap & Teclado):**
+  * *Focus trap* (`Tab` / `Shift+Tab`) e restauração automática de foco para `#boardingPassModal` e `#comparatorDrawer`.
+  * Atributos `aria-expanded` e `aria-controls` sincronizados nos acordeões de cenários e seções recolhíveis do Cockpit (`#btnToggleCustomWindow`, `#btnToggleHolidayList`), além de `aria-pressed` nos filtros, dias úteis e botões de comparação.
+  * Navegação por teclado (`ArrowLeft`, `ArrowRight`, `Home`, `End`) nas abas de etapas (`role="tablist"`, `role="tab"`, `aria-selected`, `tabindex`).
+- **Suíte Complementar de Regressão (`test_regressions.js`):**
+  * 7 novos testes protegendo `isFacultativoHoliday`, persistência de `customHolidays`/`resetPreferences`, rótulos interanuais, contadores de filtros, navegação por teclado nas abas, bundle offline local/Tailwind v3 e contratos ARIA — executados em `npm test` e `npm run build` sem alterar os 33/33 testes da `test_suite.js`.
+
+---
+
 ## 3. SUÍTE DE TESTES AUTOMATIZADOS (`test_suite.js`)
 
 - **Total:** 33 testes automatizados cobrindo todo o ciclo do sistema.
@@ -244,9 +263,10 @@ O repositório e a máquina possuem 3 camadas de blindagem ativas:
 | `js/mini-calendar.js` | Renderizador da grade 7xN com bordas semânticas desacopladas. |
 | `js/tags.js` | Motor de 30+ arquétipos temáticos para os cenários. |
 | `js/render.js` | Motor desacoplado de templates, cards de cenário, boarding pass e tabela corporativa SEI. |
-| `server.js` / `package.json` | Servidor estático seguro para preview/execução local e scripts `dev`, `build`, `lint`. |
-| `test_suite.js` | Suíte de testes automatizados com 33 asserções. |
-| `ROADMAP_IDEIAS.md` | Banco organizado de ideias futuras (Travel UX, Copiloto, Auditor, Docente, PWA). |
+| `server.js` / `package.json` | Servidor estático seguro (incl. `/vendor`) e scripts `dev`, `build:css`, `build`, `lint`, `test`. |
+| `vendor/*` / `src/input.css` / `tailwind.config.js` | Assets 100% locais (Tailwind CSS v3 compilado, Lucide e Confetti) para PWA offline. |
+| `test_suite.js` / `test_regressions.js` | Suíte principal (33 asserções) + suíte complementar de regressão (7 asserções). |
+| `ROADMAP_IDEIAS.md` | Banco organizado de ideias futuras (Travel UX, Copiloto, Auditor, Docente). |
 | `GUIA_CORES_SISTEMA.md` | Design System com a paleta oficial corporativa. |
 | `REGRAS_ALGORITMO.md` | Especificação formal dos algoritmos e base legal (Lei 8.112/90). |
 | `GEMINI.md` | Diretrizes de segurança, governança e integridade técnica. |
@@ -258,7 +278,7 @@ O repositório e a máquina possuem 3 camadas de blindagem ativas:
 Ao abrir a nova conversa:
 1. Verifique se o projeto ativo é `C:\Users\nexo\github\folga-extra` (**Otimiza Férias**).
 2. Envie o seguinte prompt inicial:
-   > *"Estou retomando o projeto Otimiza Férias (UFBA) a partir de @STATUS_PROJETO.md e @ROADMAP_IDEIAS.md. O ambiente está na v3.6.0 com 33/33 testes aprovados. Vamos escolher a próxima frente do roadmap."*
+   > *"Estou retomando o projeto Otimiza Férias (UFBA) a partir de @STATUS_PROJETO.md e @ROADMAP_IDEIAS.md. O ambiente está na v3.7.0 com 33/33 + 7/7 testes aprovados e PWA 100% offline. Vamos escolher a próxima frente do roadmap."*
 
 ---
 
