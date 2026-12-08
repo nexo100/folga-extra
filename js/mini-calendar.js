@@ -21,10 +21,13 @@
 })(typeof self !== 'undefined' ? self : this, function (HolidaysEngine) {
   'use strict';
 
-  const { formatISODate } = HolidaysEngine;
+  const { formatISODate, isFacultativoHoliday } = HolidaysEngine;
 
   function getHolidayCategory(hInfo) {
     if (!hInfo) return 'feriado';
+    if (typeof isFacultativoHoliday === 'function') {
+      return isFacultativoHoliday(hInfo) ? 'facultativo' : 'feriado';
+    }
     const type = (hInfo.type || '').toLowerCase();
     const name = (hInfo.name || '').toLowerCase();
     if (

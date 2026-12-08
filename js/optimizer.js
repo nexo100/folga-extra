@@ -245,7 +245,7 @@
       let daysBefore = 0;
       let curr = addDays(startDate, -1);
       const holidaysBefore = [];
-      while (this.isDayOff(curr)) {
+      while (this.isDayOff(curr) && daysBefore < 366) {
         daysBefore++;
         const hol = this.getHolidayInfo(curr);
         if (hol) holidaysBefore.push({ date: new Date(curr), name: hol.name, type: hol.type });
@@ -257,7 +257,7 @@
       let daysAfter = 0;
       curr = addDays(endDate, 1);
       const holidaysAfter = [];
-      while (this.isDayOff(curr)) {
+      while (this.isDayOff(curr) && daysAfter < 366) {
         daysAfter++;
         const hol = this.getHolidayInfo(curr);
         if (hol) holidaysAfter.push({ date: new Date(curr), name: hol.name, type: hol.type });
@@ -284,14 +284,18 @@
       let returnDate = curr;
       if (compDays > 0) {
         let compLeft = compDays;
-        while (compLeft > 0) {
+        let safety = 0;
+        while (compLeft > 0 && safety < 366) {
           if (!this.isDayOff(returnDate)) {
             compLeft--;
           }
           returnDate = addDays(returnDate, 1);
+          safety++;
         }
-        while (this.isDayOff(returnDate)) {
+        let trailingSafety = 0;
+        while (this.isDayOff(returnDate) && trailingSafety < 366) {
           returnDate = addDays(returnDate, 1);
+          trailingSafety++;
         }
       }
 
@@ -918,6 +922,7 @@
     }
 
     return uniqueScenarios.sort((a, b) => {
+      if (a.hasPostCinzasTrap !== b.hasPostCinzasTrap) return a.hasPostCinzasTrap ? 1 : -1;
       if (b.totalOff !== a.totalOff) return b.totalOff - a.totalOff;
       return a.totalWasted - b.totalWasted;
     });

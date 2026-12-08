@@ -881,7 +881,7 @@ runTest('Teste 27: Auditoria de Integridade e Conformidade PWA (Offline-First)',
   const manifestPath = path.join(__dirname, 'manifest.json');
   assert.ok(fs.existsSync(manifestPath), 'manifest.json deve existir na raiz');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  assert.strictEqual(manifest.short_name, 'Folga Extra', 'short_name deve ser Folga Extra');
+  assert.strictEqual(manifest.short_name, 'Otimiza Férias', 'short_name deve ser Otimiza Férias');
   assert.strictEqual(manifest.display, 'standalone', 'display deve ser standalone');
   assert.strictEqual(manifest.theme_color, '#0f172a', 'theme_color deve ser #0f172a');
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest deve conter array de ícones');

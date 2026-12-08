@@ -1,0 +1,17 @@
+{
+  "name": "folga-extra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Otimizador inteligente de férias para servidores públicos federais da UFBA e Salvador / BA.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node test_suite.js",
+    "lint": "node --check server.js && node --check js/app.js && node --check js/holidays.js && node --check js/mini-calendar.js && node --check js/optimizer.js && node --check js/render.js && node --check js/ribbon.js && node --check js/tags.js",
+    "test": "node test_suite.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

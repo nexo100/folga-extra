@@ -1,8 +1,8 @@
 # Documento Base de Regras, Lógica e Algoritmo de Férias
 ## Especial: Servidor Público Federal (UFBA - Salvador / BA)
-### Versão 5.1 - Motor Exato de Programação Dinâmica e Otimização Multiobjetivo
+### Versão 5.2 - Motor Exato de Programação Dinâmica e Otimização Multiobjetivo
 
-Este documento é a **fonte única de verdade (Single Source of Truth)** para o cálculo, otimização, formulação matemática, regras jurídicas e calendário do aplicativo **Folga Extra (Versão UFBA)**.
+Este documento é a **fonte única de verdade (Single Source of Truth)** para o cálculo, otimização, formulação matemática, regras jurídicas e calendário do aplicativo **Otimiza Férias (UFBA)** *(repositório `folga-extra`)*.
 
 ---
 
@@ -257,18 +257,22 @@ Projetado para atender servidores que iniciam o usufruto fora de janeiro (ex: cu
 ## 10. Arquitetura Modular do Código-Fonte
 
 ```
-folga-extra/
+folga-extra/  (Aplicação: Otimiza Férias • UFBA)
 ├── js/
-│   ├── holidays.js       # Calendário astronômico multi-ano (Meeus/Computus), parsing ISO blindado e feriados MGI/UFBA
+│   ├── holidays.js       # Calendário astronômico multi-ano (Meeus/Computus), parsing ISO, isFacultativoHoliday e feriados MGI/UFBA
 │   ├── optimizer.js      # Motor matemático de Programação Dinâmica multi-ano, buffer adaptativo e exclusão de períodos
-│   ├── ribbon.js         # Motor da Fita Anual do Tempo dinâmica (panorama contínuo de meses sincronizado)
+│   ├── ribbon.js         # Motor da Fita Anual do Tempo dinâmica (panorama contínuo de meses sincronizado e cápsula)
 │   ├── mini-calendar.js  # Renderizador visual em grade 7xN dos meses de férias
 │   ├── tags.js           # Motor de 30+ roteiros temáticos e arquétipos culturais/sazonais
-│   └── app.js            # Controlador reativo, toasts, janela personalizada, períodos a evitar, comparador e exportações
+│   ├── render.js         # Motor desacoplado de templates de cards, boarding pass e tabela corporativa SEI
+│   └── app.js            # Controlador reativo, toasts, persistência, janela personalizada, períodos a evitar, comparador e exportações
 ├── icons/
 │   └── icon.svg          # Ícone vetorial oficial PWA
-├── manifest.json         # Manifesto PWA para instalação no celular e desktop
+├── manifest.json         # Manifesto PWA (Otimiza Férias) para instalação no celular e desktop
 ├── sw.js                 # Service Worker (Estratégia Cache-First para funcionamento 100% offline)
+├── server.js             # Servidor estático local seguro (Express, porta 3000)
+├── package.json          # Scripts `dev`, `start`, `build` e `lint`
 ├── index.html            # Interface moderna, offline-first com Tailwind CSS e Lucide Icons
+├── ROADMAP_IDEIAS.md     # Banco organizado de evoluções futuras por frente
 └── test_suite.js         # Bateria de 33 testes unitários automatizados com 100% de aprovação
 ```

@@ -11,7 +11,10 @@
   'use strict';
 
   const root = typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : {});
-  const { DAYS_NAME, generateHolidays, formatDate, formatISODate, parseDate } = root.HolidaysEngine || require('./holidays.js');
+  const { DAYS_NAME, generateHolidays, formatDate, formatISODate, parseDate, isFacultativoHoliday } = root.HolidaysEngine || require('./holidays.js');
+  const checkFacultativo = typeof isFacultativoHoliday === 'function'
+    ? isFacultativoHoliday
+    : (h) => Boolean(h && (h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo'))));
   const { VacationOptimizer } = root.VacationOptimizerEngine || require('./optimizer.js');
   const { renderMiniCalendar } = root.MiniCalendarEngine || require('./mini-calendar.js');
   const { renderAnnualRibbon } = root.AnnualRibbonEngine || (typeof require !== 'undefined' ? require('./ribbon.js').renderAnnualRibbon : () => '');
@@ -25,7 +28,7 @@
    */
   function showToast(message, type = 'warning') {
     if (typeof document === 'undefined') {
-      console.warn(`[Folga Extra] ${type.toUpperCase()}: ${message}`);
+      console.warn(`[Otimiza Férias] ${type.toUpperCase()}: ${message}`);
       return;
     }
     let container = document.getElementById('toastContainer');
@@ -63,7 +66,7 @@
       </button>
     `;
     container.appendChild(toast);
-    if (window.lucide) window.lucide.createIcons();
+    if (window.lucide) window.lucide.createIcons({ root: toast });
 
     requestAnimationFrame(() => {
       toast.classList.remove('translate-y-4', 'opacity-0');
@@ -73,6 +76,15 @@
       toast.classList.add('translate-y-4', 'opacity-0');
       setTimeout(() => { if (toast.parentNode) toast.remove(); }, 300);
     }, 4000);
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   // Estado global reativo da aplicação (mantido puramente em memória por sessão)
@@ -89,6 +101,7 @@
     workingDays: [false, true, true, true, true, true, false],
     vacationSplit: 3,
     holidays: [],
+    customHolidays: [],
     currentScenarios: [],
     comparedScenarios: [],
     hasCalculated: false,
@@ -105,6 +118,57 @@
     activeFilter: 'all',
     activeBoardingPassIdx: 0
   };
+
+  function getActivePeriodLabel() {
+    if (state.customWindowEnabled && state.windowStartDate) {
+      const sDate = parseDate(state.windowStartDate);
+      if (sDate && !isNaN(sDate.getTime())) {
+        const yrs = state.windowYears === 2 ? 2 : 1;
+        const eDate = new Date(sDate.getFullYear() + yrs, sDate.getMonth(), sDate.getDate() - 1);
+        return `${formatDate(sDate)} a ${formatDate(eDate)}`;
+      }
+    }
+    return String(state.selectedYear);
+  }
+
+  function buildHolidaysForState() {
+    const options = {
+      location: state.selectedLocation,
+      autoBridge: state.autoBridgeHolidays,
+      carnavalCircuito: state.includeCarnavalCircuito,
+      recessShift: state.recessShift || 'none',
+      includeVesperas: state.includeVesperas
+    };
+
+    let baseHolidays;
+    if (state.customWindowEnabled && state.windowStartDate) {
+      const parsedStart = parseDate(state.windowStartDate);
+      const sYear = parsedStart ? parsedStart.getFullYear() : state.selectedYear;
+      const yrs = state.windowYears === 2 ? 2 : 1;
+      const years = [];
+      for (let y = sYear; y <= sYear + yrs; y++) years.push(y);
+      baseHolidays = generateHolidays(years, options);
+    } else {
+      baseHolidays = generateHolidays(state.selectedYear, options);
+    }
+
+    const merged = [...baseHolidays];
+    const seen = new Set(merged.map(h => formatISODate(parseDate(h.date) || new Date(h.date))));
+
+    (state.customHolidays || []).forEach(ch => {
+      if (!ch || !ch.date || !ch.name) return;
+      const d = parseDate(ch.date);
+      if (!d || isNaN(d.getTime())) return;
+      const iso = formatISODate(d);
+      if (!seen.has(iso)) {
+        seen.add(iso);
+        merged.push({ date: d, name: ch.name, type: 'custom' });
+      }
+    });
+
+    merged.sort((a, b) => a.date - b.date);
+    return merged;
+  }
 
   // ----------------------------------------------------
   // PERSISTÊNCIA EM MEMÓRIA DO NAVEGADOR (LOCALSTORAGE)
@@ -130,6 +194,7 @@
         windowStartDate: state.windowStartDate,
         windowYears: state.windowYears,
         excludedPeriods: state.excludedPeriods,
+        customHolidays: state.customHolidays || [],
         activeFilter: state.activeFilter || 'all'
       };
       window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
@@ -161,24 +226,30 @@
       if (typeof prefs.windowStartDate === 'string') state.windowStartDate = prefs.windowStartDate;
       if (typeof prefs.windowYears === 'number') state.windowYears = prefs.windowYears;
       if (Array.isArray(prefs.excludedPeriods)) state.excludedPeriods = prefs.excludedPeriods;
+      if (Array.isArray(prefs.customHolidays)) {
+        state.customHolidays = prefs.customHolidays.filter(ch => ch && typeof ch.date === 'string' && typeof ch.name === 'string');
+      }
       if (typeof prefs.activeFilter === 'string') state.activeFilter = prefs.activeFilter;
 
       // Sincroniza campos do formulário no DOM
       const yrEl = document.getElementById('selectedYear');
       if (yrEl) yrEl.value = state.selectedYear;
       const yrDisp = document.getElementById('currentYearDisplay');
-      if (yrDisp) yrDisp.innerText = state.selectedYear;
+      if (yrDisp) yrDisp.innerText = getActivePeriodLabel();
 
       const locEl = document.getElementById('selectedLocation');
       if (locEl) locEl.value = state.selectedLocation;
 
       const vacDaysEl = document.getElementById('vacationDays');
       if (vacDaysEl) vacDaysEl.value = state.vacationDays;
+      updateVacationPresetButtons(state.vacationDays);
 
       const compDaysEl = document.getElementById('compensationDays');
       if (compDaysEl) compDaysEl.value = state.compensationDays;
-      const compValEl = document.getElementById('compensationDaysValue');
-      if (compValEl) compValEl.innerText = `${state.compensationDays}d`;
+      const compDispEl = document.getElementById('compensationDaysDisplay');
+      if (compDispEl) {
+        compDispEl.innerText = `${state.compensationDays} dia${state.compensationDays === 1 ? '' : 's'}`;
+      }
 
       const bridgeEl = document.getElementById('autoBridgeHolidays');
       if (bridgeEl) bridgeEl.checked = state.autoBridgeHolidays;
@@ -195,20 +266,84 @@
       const winCheck = document.getElementById('enableCustomWindow');
       if (winCheck) {
         winCheck.checked = state.customWindowEnabled;
-        toggleEnableCustomWindow(state.customWindowEnabled);
+        toggleEnableCustomWindow(state.customWindowEnabled, true);
       }
       const winInput = document.getElementById('windowStartDateInput');
       if (winInput && state.windowStartDate) winInput.value = state.windowStartDate;
-      setWindowYears(state.windowYears);
+      setWindowYears(state.windowYears, true);
 
-      setRecessShift(state.recessShift || 'none');
-      setSplit(state.vacationSplit || 3);
+      setRecessShift(state.recessShift || 'none', true);
+      setSplit(state.vacationSplit || 3, true);
       renderExcludedPeriods();
       return true;
     } catch (e) {
-      console.warn('Folga Extra: Erro ao carregar preferências do localStorage', e);
+      console.warn('Otimiza Férias: Erro ao carregar preferências do localStorage', e);
       return false;
     }
+  }
+
+  function resetPreferences() {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.removeItem(PREFERENCES_STORAGE_KEY);
+      } catch (e) {
+        // Ignora erro de storage
+      }
+    }
+
+    state.vacationDays = 30;
+    state.selectedYear = 2027;
+    state.selectedLocation = 'UFBA_SALVADOR';
+    state.autoBridgeHolidays = true;
+    state.includeCarnavalCircuito = true;
+    state.includeVesperas = true;
+    state.compensationDays = 0;
+    state.distributeThroughoutYear = false;
+    state.recessShift = 'none';
+    state.workingDays = [false, true, true, true, true, true, false];
+    state.vacationSplit = 3;
+    state.customWindowEnabled = false;
+    state.windowStartDate = '2027-05-03';
+    state.windowYears = 1;
+    state.excludedPeriods = [];
+    state.customHolidays = [];
+    state.activeFilter = 'all';
+    state.showAllScenarios = false;
+
+    if (typeof document !== 'undefined') {
+      const yrEl = document.getElementById('selectedYear');
+      if (yrEl) yrEl.value = 2027;
+      const locEl = document.getElementById('selectedLocation');
+      if (locEl) locEl.value = 'UFBA_SALVADOR';
+      const vacDaysEl = document.getElementById('vacationDays');
+      if (vacDaysEl) vacDaysEl.value = 30;
+      const compDaysEl = document.getElementById('compensationDays');
+      if (compDaysEl) compDaysEl.value = 0;
+      const compDispEl = document.getElementById('compensationDaysDisplay');
+      if (compDispEl) compDispEl.innerText = '0 dias';
+      const bridgeEl = document.getElementById('autoBridgeHolidays');
+      if (bridgeEl) bridgeEl.checked = true;
+      const carnavalEl = document.getElementById('includeCarnavalCircuito');
+      if (carnavalEl) carnavalEl.checked = true;
+      const vEl = document.getElementById('includeVesperas');
+      if (vEl) vEl.checked = true;
+      const distEl = document.getElementById('distributeThroughoutYear');
+      if (distEl) distEl.checked = false;
+      const winCheck = document.getElementById('enableCustomWindow');
+      if (winCheck) winCheck.checked = false;
+      const winInput = document.getElementById('windowStartDateInput');
+      if (winInput) winInput.value = '2027-05-03';
+    }
+
+    updateVacationPresetButtons(30);
+    toggleEnableCustomWindow(false, true);
+    setWindowYears(1, true);
+    setRecessShift('none', true);
+    setSplit(3, true);
+    initWorkingDaysUI();
+    renderExcludedPeriods();
+    onYearOrLocationChange();
+    showToast('Parâmetros restaurados para o padrão UFBA (Lei 8.112/90).', 'info');
   }
 
   // ----------------------------------------------------
@@ -230,7 +365,7 @@
     }
   }
 
-  function toggleEnableCustomWindow(enabled) {
+  function toggleEnableCustomWindow(enabled, silent = false) {
     state.customWindowEnabled = Boolean(enabled);
     const controls = document.getElementById('customWindowControls');
     const badge = document.getElementById('badgeCustomWindowStatus');
@@ -243,30 +378,36 @@
     }
     if (badge) {
       if (state.customWindowEnabled) {
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300';
+        badge.className = 'px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300';
         badge.innerText = 'Ativa';
       } else {
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200 text-slate-700';
+        badge.className = 'px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200';
         badge.innerText = 'Opcional';
       }
     }
-    onYearOrLocationChange();
+    if (!silent) {
+      savePreferences();
+      onYearOrLocationChange();
+    }
   }
 
-  function setWindowYears(years) {
+  function setWindowYears(years, silent = false) {
     state.windowYears = years === 2 ? 2 : 1;
     const btn1 = document.getElementById('btnWindow1Year');
     const btn2 = document.getElementById('btnWindow2Years');
     if (btn1 && btn2) {
       if (state.windowYears === 1) {
-        btn1.className = 'py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 border-slate-900 bg-slate-900 text-white shadow-xs cursor-pointer';
-        btn2.className = 'py-2.5 px-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
+        btn1.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-2xs cursor-pointer';
+        btn2.className = 'py-1 px-1 rounded-lg border text-[11px] font-medium transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
       } else {
-        btn1.className = 'py-2.5 px-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
-        btn2.className = 'py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 border-slate-900 bg-slate-900 text-white shadow-xs cursor-pointer';
+        btn1.className = 'py-1 px-1 rounded-lg border text-[11px] font-medium transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
+        btn2.className = 'py-1 px-1 rounded-lg border text-[11px] font-bold transition-all flex items-center justify-center border-slate-900 bg-slate-900 text-white shadow-2xs cursor-pointer';
       }
     }
-    onYearOrLocationChange();
+    if (!silent) {
+      savePreferences();
+      onYearOrLocationChange();
+    }
   }
 
   function onCustomWindowParamsChange() {
@@ -274,6 +415,7 @@
     if (input && input.value) {
       state.windowStartDate = input.value;
     }
+    savePreferences();
     onYearOrLocationChange();
   }
 
@@ -303,12 +445,14 @@
 
     startEl.value = '';
     endEl.value = '';
+    savePreferences();
     renderExcludedPeriods();
     runSimulation(false);
   }
 
   function removeExcludedPeriod(id) {
     state.excludedPeriods = state.excludedPeriods.filter(p => p.id !== id);
+    savePreferences();
     renderExcludedPeriods();
     runSimulation(false);
   }
@@ -373,27 +517,50 @@
   }
 
   function toggleWorkingDay(idx) {
+    const activeCount = state.workingDays.filter(Boolean).length;
+    if (state.workingDays[idx] && activeCount <= 1) {
+      showToast('Mantenha pelo menos 1 dia útil de expediente na semana.', 'warning');
+      return;
+    }
     state.workingDays[idx] = !state.workingDays[idx];
     initWorkingDaysUI();
+    savePreferences();
     runSimulationDebounced(100);
   }
 
   // ----------------------------------------------------
   // PRESETS RÁPIDOS DE DIAS DE FÉRIAS (30, 20, 15)
   // ----------------------------------------------------
+  function updateVacationPresetButtons(days) {
+    if (typeof document === 'undefined') return;
+    [30, 20, 15].forEach(preset => {
+      const btn = document.getElementById(`btnPreset${preset}`);
+      if (!btn) return;
+      if (days === preset) {
+        btn.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border border-slate-900 bg-slate-900 text-white transition-colors cursor-pointer';
+      } else {
+        btn.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer';
+      }
+    });
+  }
+
   function setVacationDays(days) {
+    updateVacationPresetButtons(days);
     if (state.vacationDays === days) return;
     state.vacationDays = days;
     const el = document.getElementById('vacationDays');
     if (el) el.value = days;
+    savePreferences();
     runSimulationDebounced(100);
   }
 
   function onVacationDaysInput(e) {
     let val = parseInt(e.target.value, 10);
     if (!isNaN(val) && val >= 1 && val <= 30) {
+      updateVacationPresetButtons(val);
       if (state.vacationDays === val) return;
       state.vacationDays = val;
+      savePreferences();
       runSimulationDebounced(200);
     }
   }
@@ -414,14 +581,15 @@
     if (displayEl) {
       displayEl.innerText = `${val} dia${val === 1 ? '' : 's'}`;
     }
+    savePreferences();
     runSimulationDebounced(100);
   }
 
   // ----------------------------------------------------
   // DIVISÃO DE PARCELAS (1, 2 OU 3 ETAPAS)
   // ----------------------------------------------------
-  function setSplit(count) {
-    if (state.vacationSplit === count) return;
+  function setSplit(count, silent = false) {
+    if (!silent && state.vacationSplit === count) return;
     state.vacationSplit = count;
     [1, 2, 3].forEach(i => {
       const btn = document.getElementById(`btnSplit${i}`);
@@ -432,27 +600,29 @@
         btn.className = 'py-2.5 px-2 rounded-xl border font-black text-sm transition-all flex items-center justify-center border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer';
       }
     });
-    runSimulationDebounced(100);
+    if (!silent) {
+      savePreferences();
+      runSimulationDebounced(100);
+    }
   }
 
   // ----------------------------------------------------
   // ESCALA DE RECESSO DE FIM DE ANO (MGI / PORTARIA SRT & UFBA)
   // ----------------------------------------------------
-  function setRecessShift(shift) {
-    if (state.recessShift === shift) return;
+  function setRecessShift(shift, silent = false) {
+    if (!silent && state.recessShift === shift) return;
     state.recessShift = shift;
 
     ['none', 'natal', 'ano_novo'].forEach(s => {
       const btn = document.getElementById(`btnRecess_${s}`);
       if (btn) {
         if (s === shift) {
-          btn.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-xs cursor-pointer';
+          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 bg-white text-slate-900 shadow-2xs cursor-pointer';
         } else {
-          btn.className = 'py-2 px-2.5 rounded-lg text-xs font-medium transition-all text-center flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer';
+          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-all text-center flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 cursor-pointer';
         }
       }
     });
-    runSimulationDebounced(100);
 
     const desc = document.getElementById('recessShiftDescription');
     if (desc) {
@@ -465,17 +635,10 @@
       }
     }
 
-    state.holidays = generateHolidays(state.selectedYear, {
-      location: state.selectedLocation,
-      autoBridge: state.autoBridgeHolidays,
-      carnavalCircuito: state.includeCarnavalCircuito,
-      recessShift: state.recessShift,
-      includeVesperas: state.includeVesperas
-    });
-
-    renderHolidaysTable();
-    updateHolidayCountDisplay();
-    runSimulation(false);
+    if (!silent) {
+      savePreferences();
+      onYearOrLocationChange();
+    }
   }
 
   // ----------------------------------------------------
@@ -494,27 +657,9 @@
     state.includeVesperas = vEl ? vEl.checked : true;
 
     const yrDisp = document.getElementById('currentYearDisplay');
-    if (yrDisp) yrDisp.innerText = state.selectedYear;
+    if (yrDisp) yrDisp.innerText = getActivePeriodLabel();
 
-    const options = {
-      location: state.selectedLocation,
-      autoBridge: state.autoBridgeHolidays,
-      carnavalCircuito: state.includeCarnavalCircuito,
-      recessShift: state.recessShift,
-      includeVesperas: state.includeVesperas
-    };
-
-    if (state.customWindowEnabled && state.windowStartDate) {
-      const parsedStart = parseDate(state.windowStartDate);
-      const sYear = parsedStart ? parsedStart.getFullYear() : state.selectedYear;
-      const yrs = state.windowYears === 2 ? 2 : 1;
-      const eYear = sYear + yrs;
-      const years = [];
-      for (let y = sYear; y <= eYear; y++) years.push(y);
-      state.holidays = generateHolidays(years, options);
-    } else {
-      state.holidays = generateHolidays(state.selectedYear, options);
-    }
+    state.holidays = buildHolidaysForState();
 
     renderHolidaysTable();
     updateHolidayCountDisplay();
@@ -593,8 +738,9 @@
       row.className = 'flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-slate-100 text-xs transition-colors bg-white border border-slate-100 shadow-2xs';
 
       let typeBadge = '';
-      const isFacultativo = h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo'));
-      if (isFacultativo) {
+      if (h.type === 'custom') {
+        typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-900 border border-sky-200">Personalizado</span>`;
+      } else if (checkFacultativo(h)) {
         typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-900 border border-blue-300">Ponto Facultativo</span>`;
       } else {
         typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">Feriado</span>`;
@@ -602,8 +748,8 @@
 
       row.innerHTML = `
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-mono font-bold text-slate-800 text-[11px]">${formatDate(h.date)}</span>
-          <span class="text-slate-700 font-medium">${h.name}</span>
+          <span class="font-mono font-bold text-slate-800 text-[11px] tabular-nums">${formatDate(h.date)}</span>
+          <span class="text-slate-700 font-medium">${escapeHtml(h.name)}</span>
           ${typeBadge}
         </div>
         <button type="button" onclick="removeHoliday(${originalIdx})" class="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer" title="Excluir feriado do cálculo">
@@ -617,7 +763,13 @@
   }
 
   function removeHoliday(idx) {
+    const removed = state.holidays[idx];
     state.holidays.splice(idx, 1);
+    if (removed && removed.type === 'custom') {
+      const removedIso = formatISODate(parseDate(removed.date) || new Date(removed.date));
+      state.customHolidays = (state.customHolidays || []).filter(ch => ch.date !== removedIso);
+      savePreferences();
+    }
     renderHolidaysTable();
     updateHolidayCountDisplay();
     runSimulation(false);
@@ -627,7 +779,7 @@
     const dateInput = document.getElementById('newHolidayDate');
     const nameInput = document.getElementById('newHolidayName');
 
-    if (!dateInput.value || !nameInput.value) {
+    if (!dateInput || !nameInput || !dateInput.value || !nameInput.value) {
       showToast('Preencha a data (DD/MM/AAAA) e o nome do recesso/folga.', 'warning');
       return;
     }
@@ -638,19 +790,25 @@
       return;
     }
 
-    state.holidays.push({
-      date: d,
-      name: nameInput.value.trim(),
-      type: 'custom'
-    });
+    const cleanName = nameInput.value.trim();
+    const iso = formatISODate(d);
+    if (!Array.isArray(state.customHolidays)) state.customHolidays = [];
+    const existingIdx = state.customHolidays.findIndex(ch => ch.date === iso);
+    if (existingIdx !== -1) {
+      state.customHolidays[existingIdx].name = cleanName;
+    } else {
+      state.customHolidays.push({ date: iso, name: cleanName, type: 'custom' });
+    }
 
-    state.holidays.sort((a, b) => a.date - b.date);
+    state.holidays = buildHolidaysForState();
+    savePreferences();
 
     dateInput.value = '';
     nameInput.value = '';
     renderHolidaysTable();
     updateHolidayCountDisplay();
     runSimulation(false);
+    showToast(`Folga personalizada "${cleanName}" (${formatDate(d)}) salva no seu calendário.`, 'success');
   }
 
   function toggleRibbonCollapse() {
@@ -923,16 +1081,15 @@
     state.compensationDays = parseInt(document.getElementById('compensationDays').value) || 0;
     state.distributeThroughoutYear = document.getElementById('distributeThroughoutYear')?.checked || false;
 
-    // Sincroniza feriados se necessário (garante presença de feriados do ano selecionado)
-    const hasCurrentYearHolidays = state.holidays && state.holidays.some(h => new Date(h.date).getFullYear() === state.selectedYear);
-    if (!hasCurrentYearHolidays) {
-      state.holidays = generateHolidays(state.selectedYear, {
-        location: state.selectedLocation,
-        autoBridge: state.autoBridgeHolidays,
-        carnavalCircuito: state.includeCarnavalCircuito,
-        recessShift: state.recessShift || 'none',
-        includeVesperas: state.includeVesperas
-      });
+    // Sincroniza feriados se necessário (respeitando janela interanual personalizada quando ativa)
+    const needsHolidaysRefresh = !state.holidays || state.holidays.length === 0 || (
+      !state.customWindowEnabled && !state.holidays.some(h => {
+        const d = parseDate(h.date);
+        return d && d.getFullYear() === state.selectedYear;
+      })
+    );
+    if (needsHolidaysRefresh) {
+      state.holidays = buildHolidaysForState();
       renderHolidaysTable();
       updateHolidayCountDisplay();
     }
@@ -1063,7 +1220,7 @@
           <!-- SELETOR DE ETAPAS VIA ABAS (SEGMENTED CONTROL & TIMELINE STEPPER) -->
           <div class="pb-3 border-b border-slate-300">
             <div class="w-full flex items-center justify-between gap-2 p-1.5 bg-slate-200/90 rounded-2xl border border-slate-300/80 shadow-2xs">
-              <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap max-w-full pb-0.5 sm:pb-0">
                 ${tabsItems.join('')}
                 <div class="h-4 w-px bg-slate-300/80 shrink-0 mx-1 hidden sm:block"></div>
                 <button type="button"
@@ -1157,7 +1314,8 @@
     const sc = state.currentScenarios && state.currentScenarios[sIdx];
     if (!sc) return;
 
-    let text = `PLANEJAMENTO DE FÉRIAS - EXERCÍCIO ${state.selectedYear}\n`;
+    const periodLabel = getActivePeriodLabel();
+    let text = `PLANEJAMENTO DE FÉRIAS - EXERCÍCIO ${periodLabel}\n`;
     text += `Total: ${sc.vacationDays} dias oficiais (${sc.totalOff} dias de descanso real)\n\n`;
     sc.periods.forEach((p, idx) => {
       text += `• Etapa ${idx + 1} (${p.length} dias): ${formatDate(p.startDate)} a ${formatDate(p.endDate)} | Retorno: ${formatDate(p.returnDate)}\n`;
@@ -1167,7 +1325,7 @@
     }
 
     const htmlTable = typeof generateScenarioTableHtml === 'function'
-      ? generateScenarioTableHtml(sc, state.selectedYear)
+      ? generateScenarioTableHtml(sc, periodLabel)
       : null;
 
     const copyPromise = (typeof navigator !== 'undefined' && navigator.clipboard && typeof window !== 'undefined' && window.ClipboardItem && htmlTable)
@@ -1274,15 +1432,23 @@
       const partition = card.getAttribute('data-partition') || '';
       const wasted = parseInt(card.getAttribute('data-wasted') || '0', 10);
 
+      const sc = state.currentScenarios && state.currentScenarios[sIdx];
+      const hasJulyPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
+        p.startDate.getMonth() === 6 || (p.startDate.getMonth() === 5 && p.endDate.getMonth() === 6 && p.endDate.getDate() >= 10)
+      );
+      const hasDecPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
+        p.startDate.getMonth() === 11 || p.endDate.getMonth() === 11 && p.endDate.getDate() >= 23 || p.endDate.getFullYear() > p.startDate.getFullYear()
+      );
+
       let match = false;
       if (filterKey === 'all') {
         match = state.showAllScenarios ? true : sIdx < 5;
       } else if (filterKey === 'top3') {
         match = sIdx < 3;
       } else if (filterKey === 'julho') {
-        match = category.includes('julho');
+        match = category.includes('julho') || Boolean(hasJulyPeriod);
       } else if (filterKey === 'fim_de_ano') {
-        match = category.includes('fim de ano') || category.includes('recesso');
+        match = category.includes('fim de ano') || category.includes('recesso') || Boolean(hasDecPeriod);
       } else if (filterKey === '10+10+10') {
         match = split === '10+10+10' || partition === '10+10+10';
       } else if (filterKey === 'zero_waste') {
@@ -1307,7 +1473,38 @@
       }
     }
 
-    // 4. Se houver o wrapper de toggle "Ver Mais", gerencia visibilidade e sincroniza botão
+    // 4. Estado vazio amigável quando um filtro não retorna opções no cenário atual
+    const scenariosContainer = typeof document !== 'undefined' ? document.getElementById('scenariosContainer') : null;
+    if (scenariosContainer) {
+      const existingEmpty = document.getElementById('filterEmptyState');
+      if (visibleCount === 0 && totalCards > 0) {
+        if (!existingEmpty) {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.id = 'filterEmptyState';
+          emptyDiv.className = 'bg-white border-2 border-dashed border-slate-300 rounded-3xl p-8 text-center space-y-3';
+          emptyDiv.innerHTML = `
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center">
+              <i data-lucide="filter-x" class="w-5 h-5"></i>
+            </div>
+            <div class="space-y-1">
+              <h4 class="font-extrabold text-slate-900 text-sm">Nenhuma opção encontrada neste filtro</h4>
+              <p class="text-xs text-slate-500 max-w-md mx-auto">Com a cota e as regras atuais, nenhum dos ${totalCards} cenários calculados corresponde a este recorte.</p>
+            </div>
+            <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('all') : setScenarioFilter('all')"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Mostrar todas as opções</span>
+            </button>
+          `;
+          scenariosContainer.appendChild(emptyDiv);
+          if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons({ root: emptyDiv });
+        }
+      } else if (existingEmpty) {
+        existingEmpty.remove();
+      }
+    }
+
+    // 5. Se houver o wrapper de toggle "Ver Mais", gerencia visibilidade e sincroniza botão
     const toggleWrapper = typeof document !== 'undefined' ? document.getElementById('toggleAllScenariosWrapper') : null;
     if (toggleWrapper) {
       toggleWrapper.style.display = (filterKey === 'all' && totalCards > 5) ? '' : 'none';
@@ -1391,7 +1588,7 @@
               <i data-lucide="arrow-right" class="w-4 h-4 text-amber-600"></i>
               <span class="text-emerald-700">FÉRIAS MERECIDAS</span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Voo Estatutário: Lei 8.112/1990 • Exercício ${state.selectedYear}</p>
+            <p class="text-xs text-slate-500 mt-0.5">Voo Estatutário: Lei 8.112/1990 • Exercício ${getActivePeriodLabel()}</p>
           </div>
           <div class="text-left sm:text-right shrink-0">
             <span class="text-[10px] font-bold text-slate-400 uppercase block">Opção Escolhida</span>
@@ -1404,15 +1601,15 @@
         <div class="grid grid-cols-3 gap-2 py-2 px-3 rounded-xl bg-white/80 border border-amber-200 text-center">
           <div>
             <span class="text-[10px] uppercase font-bold text-slate-500 block">Cota Gasta</span>
-            <span class="text-base sm:text-lg font-black font-mono text-slate-900">${sc.vacationDays}d</span>
+            <span class="text-base sm:text-lg font-black font-mono text-slate-900 tabular-nums">${sc.vacationDays}d</span>
           </div>
           <div class="border-x border-slate-200">
             <span class="text-[10px] uppercase font-bold text-emerald-800 block">Descanso Real</span>
-            <span class="text-base sm:text-lg font-black font-mono text-emerald-700">${sc.totalOff}d livres</span>
+            <span class="text-base sm:text-lg font-black font-mono text-emerald-700 tabular-nums">${sc.totalOff}d livres</span>
           </div>
           <div>
             <span class="text-[10px] uppercase font-bold text-amber-800 block">Alavancagem</span>
-            <span class="text-base sm:text-lg font-black font-mono text-amber-700">${sc.leverage}x</span>
+            <span class="text-base sm:text-lg font-black font-mono text-amber-700 tabular-nums">${sc.leverage}x</span>
           </div>
         </div>
 
@@ -1428,7 +1625,7 @@
         <div class="pt-3 border-t-2 border-dashed border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left select-none">
           <div class="space-y-1">
             <div class="flex items-center justify-center sm:justify-start gap-1 font-mono text-[9px] tracking-widest text-slate-400">
-              <span>UFBA</span>•<span>LEI-8112</span>•<span>OPC-${sIdx + 1}</span>•<span>${state.selectedYear}</span>
+              <span>OTIMIZA-FERIAS</span>•<span>UFBA</span>•<span>LEI-8112</span>•<span>OPC-${sIdx + 1}</span>
             </div>
             <!-- BARRAS DO CÓDIGO DE BARRAS EM CSS -->
             <div class="h-6 flex items-center justify-center sm:justify-start gap-0.5 opacity-70">
@@ -1449,6 +1646,7 @@
     const backdrop = typeof document !== 'undefined' ? document.getElementById('boardingPassBackdrop') : null;
     const modal = typeof document !== 'undefined' ? document.getElementById('boardingPassModal') : null;
     if (backdrop && modal) {
+      if (document.body) document.body.classList.add('printing-boarding-pass');
       backdrop.classList.remove('hidden');
       modal.classList.remove('hidden');
       void modal.offsetWidth; // Força reflow para transição suave
@@ -1464,6 +1662,9 @@
   function closeBoardingPassModal() {
     const backdrop = typeof document !== 'undefined' ? document.getElementById('boardingPassBackdrop') : null;
     const modal = typeof document !== 'undefined' ? document.getElementById('boardingPassModal') : null;
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.remove('printing-boarding-pass');
+    }
     if (backdrop && modal) {
       backdrop.classList.remove('opacity-100');
       backdrop.classList.add('opacity-0', 'pointer-events-none');
@@ -1494,7 +1695,7 @@
       msg += `\n⏰ Inclui ${sc.compensationDays} dia(s) de banco de horas alocados cirurgicamente.\n`;
     }
 
-    msg += `\n⚖️ Calculado pelo Folga Extra (UFBA / Lei 8.112/90).\n`;
+    msg += `\n⚖️ Calculado pelo Otimiza Férias (UFBA / Lei 8.112/90).\n`;
     msg += `Já podemos marcar as viagens e reservar as passagens! 🧳✈️🎉`;
     return msg;
   }
@@ -1504,7 +1705,7 @@
     const sc = state.currentScenarios && state.currentScenarios[sIdx];
     if (!sc) return;
 
-    const text = generateWhatsAppMessage(sc, state.selectedYear);
+    const text = generateWhatsAppMessage(sc, getActivePeriodLabel());
     const btn = typeof document !== 'undefined' ? document.getElementById('btnCopyWhatsAppModal') : null;
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -1546,9 +1747,7 @@
       state.comparedScenarios.splice(existingPos, 1);
     } else {
       if (state.comparedScenarios.length >= 3) {
-        if (typeof window !== 'undefined' && window.alert) {
-          alert('Você pode comparar no máximo 3 cenários simultaneamente.');
-        }
+        showToast('Você pode comparar no máximo 3 cenários simultaneamente.', 'warning');
         return;
       }
       state.comparedScenarios.push(sIdx);
@@ -1725,13 +1924,18 @@
     const scenarioColsHtml = comparedList.map(({ idx: sIdx, sc }) => {
       const isTopRanked = sc.totalOff === maxOff;
 
-      // Contagem de feriados e pontes oficiais emendados no cenário
+      // Contagem de feriados e pontes oficiais emendados no cenário (deduplicados por data ISO)
       const holidaysInScenario = [];
+      const seenHolidayIso = new Set();
       sc.periods.forEach(p => {
         const hList = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
         hList.forEach(h => {
-          if (h && h.date && !holidaysInScenario.some(x => x.date === h.date)) {
-            holidaysInScenario.push(h);
+          if (h && h.date) {
+            const iso = formatISODate(parseDate(h.date) || new Date(h.date));
+            if (!seenHolidayIso.has(iso)) {
+              seenHolidayIso.add(iso);
+              holidaysInScenario.push(h);
+            }
           }
         });
       });
@@ -1785,9 +1989,8 @@
       sc.periods.forEach((p, pIdx) => {
         const pJoinedHolidays = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
         const pHolidayTags = pJoinedHolidays.map(h => {
-          const isFacultativo = h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo'));
-          const colorClass = isFacultativo ? 'bg-blue-50 text-blue-900 border border-blue-300' : 'bg-amber-100 text-amber-950 border border-amber-300';
-          return `<span class="${colorClass} px-2 py-0.5 rounded-md text-[10px] font-bold">${h.name}</span>`;
+          const colorClass = checkFacultativo(h) ? 'bg-blue-50 text-blue-900 border border-blue-300' : 'bg-amber-100 text-amber-950 border border-amber-300';
+          return `<span class="${colorClass} px-2 py-0.5 rounded-md text-[10px] font-bold">${escapeHtml(h.name)}</span>`;
         }).join(' ');
 
         stagesHtml += `
@@ -1953,7 +2156,7 @@
       .filter(item => !!item.sc);
     if (comparedList.length === 0) return;
 
-    let text = `COMPARATIVO TÉCNICO DE CENÁRIOS DE FÉRIAS • UFBA (Ano ${state.selectedYear})\n`;
+    let text = `COMPARATIVO TÉCNICO DE CENÁRIOS DE FÉRIAS • UFBA (${getActivePeriodLabel()})\n`;
     text += `Regime Estatutário (Lei 8.112/1990) • Calendário Salvador / BA\n`;
     text += `========================================================\n\n`;
 
@@ -1989,7 +2192,7 @@
       text += `\n`;
     });
 
-    text += `Gerado pelo Folga Extra (UFBA)\n`;
+    text += `Gerado pelo Otimiza Férias (UFBA)\n`;
 
     if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
@@ -2020,10 +2223,13 @@
     runSimulation(false);
   }
 
-  // Listener global para fechar drawer com tecla Escape
+  // Listener global para fechar drawer e modal com tecla Escape
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeComparatorDrawer();
+      if (e.key === 'Escape') {
+        closeComparatorDrawer();
+        closeBoardingPassModal();
+      }
     });
   }
 
@@ -2074,7 +2280,8 @@
       copyWhatsAppMessage,
       copyBoardingPassTable,
       savePreferences,
-      loadPreferences
+      loadPreferences,
+      resetPreferences
     };
 
     // Atalhos globais para eventos inline do HTML
@@ -2121,6 +2328,7 @@
     window.copyBoardingPassTable = copyBoardingPassTable;
     window.savePreferences = savePreferences;
     window.loadPreferences = loadPreferences;
+    window.resetPreferences = resetPreferences;
   }
 
   // Inicialização na carga do DOM (apenas no navegador)
@@ -2167,6 +2375,7 @@
       copyWhatsAppMessage,
       savePreferences,
       loadPreferences,
+      resetPreferences,
       state
     };
   }

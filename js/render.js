@@ -18,9 +18,10 @@
 })(typeof self !== 'undefined' ? self : this, function (HolidaysEngine) {
   'use strict';
 
-  const { formatDate, DAYS_NAME } = HolidaysEngine || {
+  const { formatDate, DAYS_NAME, isFacultativoHoliday } = HolidaysEngine || {
     formatDate: (d) => (d instanceof Date ? d.toLocaleDateString('pt-BR') : String(d)),
-    DAYS_NAME: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+    DAYS_NAME: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+    isFacultativoHoliday: null
   };
 
   /**
@@ -65,7 +66,9 @@
   function buildPeriodHtml(sc, sIdx, p, pIdx, optimizer, state, miniCalendarRenderer) {
     const joinedHolidays = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
     const holidayTags = joinedHolidays.map(h => {
-      const isFacultativo = h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo'));
+      const isFacultativo = typeof isFacultativoHoliday === 'function'
+        ? isFacultativoHoliday(h)
+        : (h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo')));
       const colorClass = isFacultativo
         ? 'bg-blue-50 text-blue-900 border border-blue-300'
         : 'bg-amber-100 text-amber-950 border border-amber-300';
@@ -160,14 +163,18 @@
           </div>
 
           <!-- FLATTENED 3-COLUMN LINEAR BOARDING PASS ITINERARY -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 items-center py-1">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-0 items-center py-1">
             <!-- COLUNA 1: 🛫 1º DIA LIVRE REAL -->
-            <div class="space-y-1">
+            <div class="space-y-1 pb-3 md:pb-0 md:pr-4">
               <div class="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <span>🛫 1º DIA LIVRE REAL</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-amber-400 hidden md:block"></i>
+                <span class="hidden md:flex items-center gap-1 text-amber-400" aria-hidden="true">
+                  <span class="w-4 border-t border-dashed border-amber-400"></span>
+                  <i data-lucide="plane" class="w-3 h-3 text-amber-500"></span>
+                  <span class="w-4 border-t border-dashed border-amber-400"></span>
+                </span>
               </div>
-              <div class="text-base sm:text-lg font-black font-mono text-slate-950">
+              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
                 ${formatDate(p.effectiveStart)}
               </div>
               <div class="text-xs text-slate-600 font-medium">
@@ -176,17 +183,17 @@
             </div>
 
             <!-- COLUNA 2: 📋 PERÍODO OFICIAL DE FÉRIAS (LEI 8.112/90) -->
-            <div class="space-y-1 md:border-l md:border-r border-amber-200/80 md:px-5 relative">
+            <div class="space-y-1 py-3 md:py-0 border-t border-b border-dashed md:border-t-0 md:border-b-0 md:border-l md:border-r md:border-solid border-amber-200/80 md:px-5 relative">
               <div class="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-slate-700">
                 <span class="flex items-center gap-1">📋 FÉRIAS OFICIAIS (LEI 8.112)</span>
                 <div class="flex items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold text-[10px]">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono tabular-nums font-bold text-[10px]">
                     ${p.length}d
                   </span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-amber-400 hidden md:block"></i>
                 </div>
               </div>
-              <div class="text-base sm:text-lg font-black font-mono text-slate-950">
+              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
                 ${formatDate(p.startDate)} a ${formatDate(p.endDate)}
               </div>
               <div class="text-xs">
@@ -195,11 +202,11 @@
             </div>
 
             <!-- COLUNA 3: 💼 VOLTA AO TRABALHO -->
-            <div class="space-y-1 md:pl-5">
+            <div class="space-y-1 pt-3 md:pt-0 md:pl-5">
               <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                 <span>💼 VOLTA AO TRABALHO</span>
               </div>
-              <div class="text-base sm:text-lg font-black font-mono text-slate-950">
+              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
                 ${formatDate(p.returnDate)}
               </div>
               <div class="text-xs text-emerald-800 font-medium flex items-center gap-1">
@@ -320,31 +327,33 @@
             ${routeLineHtml}
           </div>
 
-          <div class="flex items-center gap-2 sm:gap-2.5 self-end md:self-auto flex-wrap">
-            <div class="bg-slate-950 text-amber-300 border-2 border-slate-800 px-3 py-1.5 rounded-2xl shadow-xs text-right min-w-[80px]">
-              <span class="text-[9px] uppercase font-black text-amber-400/90 block tracking-wider">Descanso</span>
-              <span class="text-base sm:text-xl font-black text-amber-300 font-mono leading-none">${sc.totalOff}d</span>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
+            <div class="grid grid-cols-3 sm:flex items-center gap-2">
+              <div class="bg-slate-950 text-amber-300 border-2 border-slate-800 px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-xs text-right sm:min-w-[80px]">
+                <span class="text-[9px] uppercase font-black text-amber-400/90 block tracking-wider">Descanso</span>
+                <span class="text-base sm:text-xl font-black text-amber-300 font-mono tabular-nums leading-none">${sc.totalOff}d</span>
+              </div>
+              <div class="bg-emerald-600 text-white border-2 border-emerald-500 px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-sm text-right sm:min-w-[80px]">
+                <span class="text-[9px] uppercase font-black text-emerald-100 block tracking-wider">Ganho</span>
+                <span class="text-base sm:text-xl font-black text-white font-mono tabular-nums leading-none">+${sc.extraGain}d</span>
+              </div>
+              <div class="bg-amber-400 text-slate-950 border-2 border-amber-500 px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-sm text-right sm:min-w-[80px]">
+                <span class="text-[9px] uppercase font-black text-slate-900 block tracking-wider">Alavanc.</span>
+                <span class="text-base sm:text-xl font-black text-slate-950 font-mono tabular-nums leading-none">${sc.leverage}x</span>
+              </div>
             </div>
-            <div class="bg-emerald-600 text-white border-2 border-emerald-500 px-3 py-1.5 rounded-2xl shadow-sm text-right min-w-[80px]">
-              <span class="text-[9px] uppercase font-black text-emerald-100 block tracking-wider">Ganho</span>
-              <span class="text-base sm:text-xl font-black text-white font-mono leading-none">+${sc.extraGain}d</span>
-            </div>
-            <div class="bg-amber-400 text-slate-950 border-2 border-amber-500 px-3 py-1.5 rounded-2xl shadow-sm text-right min-w-[80px]">
-              <span class="text-[9px] uppercase font-black text-slate-900 block tracking-wider">Alavanc.</span>
-              <span class="text-base sm:text-xl font-black text-slate-950 font-mono leading-none">${sc.leverage}x</span>
-            </div>
-            <div class="pl-1 flex items-center gap-2">
+            <div class="sm:pl-1 flex items-center justify-end gap-2">
               <!-- BOTÃO DO COMPARADOR DESACOPLADO -->
               <button type="button"
                 id="btnCompare_${sIdx}"
                 onclick="event.stopPropagation(); window.OtimizaApp.toggleCompareScenario(${sIdx})"
                 aria-label="${isCompared ? 'Remover Opção ' + (sIdx + 1) + ' da comparação' : 'Adicionar Opção ' + (sIdx + 1) + ' à comparação'}"
-                class="px-3 py-2 rounded-xl border ${isCompared ? 'border-amber-500 bg-amber-400 text-slate-950 font-black shadow-xs ring-2 ring-amber-400/40' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold shadow-2xs'} text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0">
+                class="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border ${isCompared ? 'border-amber-500 bg-amber-400 text-slate-950 font-black shadow-xs ring-2 ring-amber-400/40' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold shadow-2xs'} text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
                 <i data-lucide="${isCompared ? 'check' : 'plus'}" class="w-3.5 h-3.5 ${isCompared ? 'text-slate-950' : 'text-slate-500'}"></i>
                 <span>${isCompared ? 'Comparando' : 'Comparar'}</span>
               </button>
 
-              <button type="button" aria-label="Expandir detalhes da opção" class="w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 bg-white flex items-center justify-center transition-all shadow-xs cursor-pointer">
+              <button type="button" aria-label="Expandir detalhes da opção" class="w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 bg-white flex items-center justify-center transition-all shadow-xs cursor-pointer shrink-0">
                 <i data-lucide="chevron-down" id="scenarioBtnIcon_${sIdx}" class="w-4 h-4 transition-transform duration-200 ${isChampion ? 'rotate-180' : ''}"></i>
               </button>
             </div>
@@ -428,7 +437,7 @@
           </tfoot>
         </table>
         ${compText}
-        <p style="font-size: 10px; color: #94a3b8; margin: 6px 0 0 0;">Gerado pelo Folga Extra (UFBA) • Regime Estatutário Lei 8.112/1990</p>
+        <p style="font-size: 10px; color: #94a3b8; margin: 6px 0 0 0;">Gerado pelo Otimiza Férias (UFBA) • Regime Estatutário Lei 8.112/1990</p>
       </div>
     `;
   }

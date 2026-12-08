@@ -1,14 +1,14 @@
-# Folga Extra • Otimizador Inteligente de Férias (UFBA / Salvador)
+# Otimiza Férias • Planejador Inteligente de Férias (UFBA / Salvador)
 
-> **Versão:** 3.5.0 • **Compatibilidade:** Navegadores Modernos (Offline-First / Zero Dependência de Build)  
+> **Versão:** 3.6.0 • **Compatibilidade:** Navegadores Modernos (PWA Offline-First / Zero Dependência de Build)  
 > **Status de Qualidade:** 100% dos Testes Automatizados Aprovados (33/33 em `node test_suite.js`)  
-> **Documentos de Referência:** [`REGRAS_ALGORITMO.md`](./REGRAS_ALGORITMO.md) • [`GUIA_CORES_SISTEMA.md`](./GUIA_CORES_SISTEMA.md) • [`STATUS_PROJETO.md`](./STATUS_PROJETO.md)
+> **Documentos de Referência:** [`REGRAS_ALGORITMO.md`](./REGRAS_ALGORITMO.md) • [`GUIA_CORES_SISTEMA.md`](./GUIA_CORES_SISTEMA.md) • [`STATUS_PROJETO.md`](./STATUS_PROJETO.md) • [`ROADMAP_IDEIAS.md`](./ROADMAP_IDEIAS.md)
 
 ---
 
 ## 🌴 Visão Geral
 
-O **Folga Extra** é uma aplicação web moderna e reativa projetada especificamente para servidores públicos federais da **Universidade Federal da Bahia (UFBA)** e do município de **Salvador / BA**.
+O **Otimiza Férias** *(repositório `folga-extra`)* é uma aplicação web moderna e reativa projetada especificamente para servidores públicos federais da **Universidade Federal da Bahia (UFBA)** e do município de **Salvador / BA**, inspirada na experiência intuitiva de buscadores de passagens aéreas e bilhetes de viagem.
 
 Utilizando um motor matemático exato de **Programação Dinâmica** e **Fronteira de Pareto Multiobjetivo**, o sistema calcula dinamicamente as melhores combinações de férias anuais para transformar a cota legal solicitada (1 a 30 dias sob a Lei nº 8.112/1990) no **máximo de descanso real contínuo**, emendando estrategicamente com fins de semana, feriados municipais, estaduais e nacionais, pontos facultativos do MGI e portarias da Reitoria da UFBA.
 
@@ -26,14 +26,15 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
   * **Recesso de Fim de Ano MGI / Portaria SRT:** Revezamento de Natal e Ano Novo, preservando os feriados de 25/Dez e 01/Jan.
 
 ### 2. Cockpit de Simulação Minimalista e Tátil
-* **Cota de Férias:** Digitação direta e reativa de 1 a 30 dias (com recálculo em tempo real).
+* **Cota de Férias:** Digitação direta e reativa de 1 a 30 dias com atalhos rápidos (`30d`, `20d`, `15d`) e botão de restauração dos padrões UFBA.
 * **Seletor de Parcelamento:** Botões minimalistas e compactos: **`1x`**, **`2x`** ou **`3x`**.
-* **Jornada de Trabalho:** Grid perfeitamente alinhado de 7 colunas proporcionais (`DOM`, `SEG`, `TER`, `QUA`, `QUI`, `SEX`, `SÁB`) em linha única.
+* **Jornada de Trabalho:** Grid perfeitamente alinhado de 7 colunas proporcionais (`DOM`, `SEG`, `TER`, `QUA`, `QUI`, `SEX`, `SÁB`) em linha única, com trava de segurança para manter ao menos 1 dia útil ativo.
 * **Coluna de Alavancagem & Bem-Estar:** Destaque visual refinado com badge `✨ Otimizadores`, controle tátil de Banco de Horas (+ / -), enforcamento de pontes e o filtro **Combate à Fadiga** (garantia de $\ge 60$ dias úteis de trabalho entre as parcelas).
+* **Feriados Customizados Persistentes:** Recessos e folgas adicionados manualmente pelo servidor agora são salvos no navegador e preservados entre recarregamentos e trocas de parâmetros.
 
 ### 3. Fita Anual do Tempo Panorâmica (12 Meses) & Cápsula Flutuante Ultra-Slim 36px (Proposta B)
 * **Cadência Real & Fixação Inteligente:** Linha do tempo panorâmica sincronizada com o cenário ativo, fixada no topo com acabamento em vidro translúcido durante a navegação pelos resultados.
-* **Cápsula Flutuante Ultra-Slim 36px (Proposta B):** Botão `⚡ Modo Cápsula (36px)` / `Ver 12 Meses` que transforma a barra em uma cápsula de apenas 36-38px de altura com selo da opção (`👑 Opção 01`), contador de dias livres (`🔥 42d Livres (+12d)`), sparkline de 12 micro-pontos pulsantes e chips das parcelas, liberando mais de 85% do espaço vertical de rolagem da tela.
+* **Cápsula Flutuante Ultra-Slim 36px (Proposta B):** Botão `⚡ Modo Cápsula (36px)` / `Ver 12 Meses` que transforma a barra em uma cápsula de apenas 36-38px de altura com selo da opção (`👑 Opção 01`), contador de dias livres (`🔥 42d Livres (+12d)`), sparkline de 12 micro-pontos e chips das parcelas, liberando mais de 85% do espaço vertical de rolagem da tela.
 * **Meses com Férias:** Destaque com gradiente solar tropical, borda dourada e etiquetas em linha única (**`1ª Parcela`**, **`2ª Parcela`**, **`3ª Parcela`**).
 * **Meses sem Férias:** Micro-indicador discreto de feriados do mês (`X feriados`) e barra estritamente proporcional aos dias exatos de cada mês (`daysInMonth`), sem distorções visuais.
 
@@ -42,7 +43,7 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
 * **Expansão Sob Demanda:** Botão expansor discreto permite revelar instantaneamente mais 5 alternativas sazonais (totalizando até 10 opções calibradas pela Fronteira de Pareto).
 
 ### 5. Itinerários em Formato "Linear Boarding Pass"
-* Estrutura horizontal limpa de 3 colunas direcionais com setas de transição executiva:
+* Estrutura horizontal limpa de 3 colunas direcionais com trilha de voo tracejada e setas de transição executiva:
   $$\text{🛫 1º DIA LIVRE REAL} \quad \longrightarrow \quad \text{📋 PERÍODO OFICIAL DE FÉRIAS (10d)} \quad \longrightarrow \quad \text{💼 VOLTA AO TRABALHO}$$
 * Identificação clara do primeiro dia útil de retorno ao expediente e selo de segurança contra indeferimento pelo RH.
 
@@ -74,26 +75,26 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
   * Dias Livres Contínuos (com destaque na melhor pontuação);
   * Dias de Repouso Semanal (Sáb/Dom) absorvidos;
   * Alavancagem e Ganho Líquido (+Xd);
-  * Feriados e Pontes Oficiais emendados por etapa;
+  * Feriados e Pontes Oficiais emendados por etapa (deduplicados por data);
   * Intervalos de Dias de Trabalho (Combate à Fadiga) entre etapas;
   * Botão de cópia rápida do comparativo para a área de transferência.
 * **Design Limpo e Autônomo:** Sem botões de decisão invasivos ("Adotar") e sem tags temáticas dentro do painel, garantindo foco 100% técnico para o servidor.
 
 ### 10. PWA Offline-First (Progressive Web App)
 * **Instalável:** Suporte nativo para adição à tela inicial em dispositivos móveis e desktops através do manifesto e prompt guiado.
-* **100% Funcional Sem Internet:** Service Worker com estratégia Cache-First dinâmico para todos os scripts, fontes e folhas de estilo.
+* **100% Funcional Sem Internet:** Service Worker (`otimiza-ferias-v3.6.0`) com estratégia Cache-First dinâmico para todos os scripts, fontes e folhas de estilo.
 
 ### 11. Janela Temporal Personalizada e Períodos a Evitar (Ponto 2)
 * **Alcance de 1 ou 2 Anos (Art. 77 Lei 8.112/90):** Permite iniciar a busca em data arbitrária (ex.: `03/05/2027`) e projetar o usufruto ao longo de 1 Ano (12 meses) ou 2 Anos (24 meses), cobrindo acúmulo legal de até 2 exercícios.
 * **Períodos a Evitar (Opcional):** Inserção simples de intervalos com colegas de férias ou projetos em andamento, descartando essas datas da escolha sem presets rígidos.
 * **Buffer Dinâmico de DP & Fita Panorâmica:** Matriz combinatória com buffer estendido (`maxDay = totalWindowDays + offset + 140`) suportando janelas de até 24 meses sem perda de candidatos tardios.
-* **Zero Falsa Equivalência:** Contagem escopada de feriados sincronizada estritamente com a janela temporal ativa.
+* **Zero Falsa Equivalência:** Contagem escopada de feriados sincronizada estritamente com a janela temporal ativa e refletida nas exportações.
 
-### 12. Agregador de Passagens de Férias & Gamificação (v3.4.0)
-* **Filtros Rápidos de Rotas:** Pílulas táteis no topo dos resultados (`Todas as Opções`, `👑 Top 3 Melhores`, `🏖️ Férias de Julho`, `🎄 Fim de Ano`, `⚖️ 10+10+10`, `🎯 Desperdício Zero`) no padrão dos grandes buscadores de voos.
+### 12. Agregador de Passagens de Férias & Gamificação (v3.4.0 – v3.6.0)
+* **Filtros Rápidos de Rotas:** Pílulas táteis no topo dos resultados (`Todas as Opções`, `👑 Top 3 Melhores`, `🏖️ Férias de Julho`, `🎄 Fim de Ano`, `⚖️ 10+10+10`, `🎯 Desperdício Zero`) no padrão dos grandes buscadores de voos, com estado vazio amigável e botão de restauração.
 * **Mini-Rota de Voo em Linha Única:** Rota visual compacta no card (`Rota: 🛫 Jan: 10d ➔ 🛫 Jun: 10d ➔ 🛫 Dez: 10d ➔ 51d livres`), evitando poluição de badges e focando no itinerário.
-* **Memória do Navegador (`localStorage`):** Salva automaticamente as preferências do servidor (cota, exercício, lotação, parcelamento, jornada e restrições) para que o sistema já abra configurado.
-* **Cartão de Embarque Oficial de Férias:** Pop-up gamificado em formato de bilhete de companhia aérea, com código de barras, trechos, conexões e validação legal.
+* **Memória do Navegador (`localStorage`):** Salva automaticamente as preferências do servidor (cota, exercício, lotação, parcelamento, jornada, restrições e feriados customizados).
+* **Cartão de Embarque Oficial de Férias:** Pop-up gamificado em formato de bilhete de companhia aérea, com código de barras, trechos, conexões, impressão limpa (`@media print`) e validação legal.
 * **Compartilhamento para WhatsApp:** Mensagem comemorativa com emojis festivos formatada para envio imediato à família, amigos ou cônjuge.
 
 ---
@@ -101,23 +102,28 @@ Utilizando um motor matemático exato de **Programação Dinâmica** e **Frontei
 ## 📁 Arquitetura do Projeto
 
 ```
-folga-extra/
+folga-extra/  (Aplicação: Otimiza Férias • UFBA)
 ├── js/
-│   ├── holidays.js       # Calendário astronômico multi-ano (Computus), parsing ISO blindado e feriados MGI/UFBA
+│   ├── holidays.js       # Calendário astronômico multi-ano (Computus), parsing ISO, isFacultativoHoliday e feriados MGI/UFBA
 │   ├── optimizer.js      # Motor matemático de Programação Dinâmica multi-ano, buffer adaptativo e exclusão de períodos
-│   ├── ribbon.js         # Motor da Fita Anual do Tempo dinâmica (panorama contínuo de meses sincronizado e modo compacto)
+│   ├── ribbon.js         # Motor da Fita Anual do Tempo dinâmica (panorama contínuo de meses sincronizado e modo cápsula)
 │   ├── mini-calendar.js  # Renderizador de grade mensal 7xN com bordas de destaque
 │   ├── tags.js           # Motor de 30+ roteiros temáticos e arquétipos culturais/sazonais
-│   ├── render.js         # Motor desacoplado de renderização de componentes, cards e tabela SEI
-│   └── app.js            # Controlador reativo da interface, toasts, janela personalizada e estado global
+│   ├── render.js         # Motor desacoplado de renderização de componentes, cards, boarding pass e tabela SEI
+│   └── app.js            # Controlador reativo da interface, toasts, janela personalizada, persistência e estado global
 ├── icons/
 │   └── icon.svg          # Ícone vetorial oficial PWA
-├── manifest.json         # Manifesto PWA para instalação no celular e desktop
+├── index.html            # Interface SPA semântica com Tailwind CDN e ícones Lucide
+├── manifest.json         # Manifesto PWA (Otimiza Férias) para instalação no celular e desktop
 ├── sw.js                 # Service Worker (Estratégia Cache-First para funcionamento 100% offline)
-├── index.html            # Estrutura HTML semântica com Tailwind CDN e ícones Lucide
-├── test_suite.js         # Bateria de 33 testes automatizados de regras de negócio
+├── server.js             # Servidor estático Express seguro para execução local/preview (porta 3000)
+├── package.json          # Scripts de execução (`dev`, `build`, `lint`) e dependência do servidor local
+├── test_suite.js         # Bateria de 33 testes automatizados de regras de negócio e design
 ├── GUIA_CORES_SISTEMA.md # Inventário e auditoria exaustiva de todas as 8 famílias de cores
 ├── REGRAS_ALGORITMO.md   # Fonte única da verdade das regras jurídicas e matemáticas
+├── STATUS_PROJETO.md     # Histórico técnico e resumo executivo de handoff
+├── ESTRUTURA_PROJETO.md  # Mapa estrutural completo do repositório
+├── ROADMAP_IDEIAS.md     # Banco organizado de ideias futuras (Travel UX, Copiloto, Regras, Offline)
 └── README.md             # Este documento
 ```
 

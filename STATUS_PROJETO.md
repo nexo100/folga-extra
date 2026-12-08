@@ -1,11 +1,11 @@
 # DOCUMENTO DE TRANSIÇÃO E ESTADO DO PROJETO (HANDOFF)
-**Projeto:** Folga Extra (UFBA) — Otimizador Inteligente de Férias e Descanso  
-**Versão Atual:** v3.5.1  
-**Data de Atualização:** 28/09/2026  
-**Caminho Local Oficial:** `C:\Users\nexo\github\folga-extra`  
+**Projeto:** Otimiza Férias (UFBA) — Planejador Inteligente de Férias e Descanso  
+**Versão Atual:** v3.6.0  
+**Caminho Local Oficial:** `C:\Users\nexo\github\folga-extra` *(slug histórico do repositório)*  
 **Repositório GitHub:** `https://github.com/nexo100/folga-extra`  
 **Conversa de Origem:** [🔗 Análise e Reprodução de Site](conversation://f1f763d6-076e-4543-a905-f0eaa0736efd)  
 **Conversa de Continuação/Índice:** [🔗 Retomada e Próximos Passos](conversation://1c2a3b0a-fa69-4089-a588-81fff2b16f3c)  
+**Roadmap Completo:** [`ROADMAP_IDEIAS.md`](./ROADMAP_IDEIAS.md)
 
 ---
 
@@ -187,6 +187,24 @@ O painel de controle superior foi reestruturado de forma harmoniosa, com alturas
 
 ---
 
+### P. Unificação da Marca Otimiza Férias, Revisão Completa de Bugs, Responsividade & Travel Polish (v3.6.0)
+- **Identidade Oficial Unificada ("Otimiza Férias"):**
+  * Unificação definitiva do nome em `index.html`, `manifest.json`, `sw.js` (`otimiza-ferias-v3.6.0`), `js/ribbon.js`, `js/render.js`, `js/app.js` (WhatsApp, SEI, Comparador, Cartão de Embarque) e em toda a documentação interna (preservando a chave `folga_extra_v3_preferences` no `localStorage` para retrocompatibilidade).
+- **Correções de Bugs & Robustez (`js/optimizer.js`, `js/app.js`, `index.html`):**
+  * Proteção de laços no `evaluatePeriod()` (`< 366`) e preservação do tie-breaker `hasPostCinzasTrap` na ordenação final do otimizador.
+  * Correção do ID `compensationDaysDisplay` na restauração do `localStorage`, sincronização silenciosa de UI em `loadPreferences()`, prevenção de perda de janela interanual ao trocar escala de recesso e preservação da janela personalizada em `runSimulation()`.
+  * Sanitização `escapeHtml()` para nomes de feriados customizados, trava impedindo desmarcar todos os dias úteis da semana, substituição do último `window.alert` por `showToast()`, fechamento do Cartão de Embarque via tecla `Escape` e deduplicação de feriados por ISO no Comparador.
+  * Filtros `julho` e `fim_de_ano` agora verificam também as datas reais das etapas (para que a opção Campeã não desapareça ao filtrar), além de exibirem estado vazio amigável com botão de reset quando um filtro não encontra resultados.
+  * **Feriados customizados persistentes (`state.customHolidays`):** Folgas adicionadas pelo servidor agora sobrevivem a recarregamentos e mudanças de ano/recesso, com remoção sincronizada.
+  * **Exportações cientes de janela interanual (`getActivePeriodLabel()`):** Cockpit, resumo SEI, WhatsApp, Boarding Pass e Comparador exibem o intervalo real quando a janela personalizada de 1 ou 2 anos está ativa.
+- **Refatoração Modular & Polimento de Design / Responsividade:**
+  * Helper compartilhado `isFacultativoHoliday()` em `js/holidays.js` reutilizado em `js/mini-calendar.js`, `js/render.js` e `js/app.js`.
+  * Atalhos rápidos de cota (`30d`, `20d`, `15d`) expostos e sincronizados no Cockpit + botão discreto `Restaurar padrões` (`resetPreferences()`).
+  * Itinerário Boarding Pass refinado com trilha tracejada de voo no desktop, divisores horizontais tracejados no mobile, `tabular-nums`, grade 3 colunas balanceada para KPIs no mobile, abas de etapas com rolagem horizontal limpa, `@media print` exclusivo para o Cartão de Embarque, `:focus-visible`, `@media (prefers-reduced-motion)` e espaçamento no rodapé contra sobreposição do Dock flutuante.
+- **Organização do Futuro (`ROADMAP_IDEIAS.md`):** Criação do documento dedicado consolidando ideias exploratórias de Travel UX ("site de passagens aéreas"), Copiloto, Modo Auditor, Docente 45d, compartilhamento por URL e PWA 100% offline.
+
+---
+
 ## 3. SUÍTE DE TESTES AUTOMATIZADOS (`test_suite.js`)
 
 - **Total:** 33 testes automatizados cobrindo todo o ciclo do sistema.
@@ -218,14 +236,17 @@ O repositório e a máquina possuem 3 camadas de blindagem ativas:
 
 | Arquivo | Função |
 | :--- | :--- |
-| `index.html` | Interface completa, Cockpit em 3 cards, Dock e Drawer do comparador. |
-| `js/app.js` | Estado reativo, orquestração de eventos, filtros e controle da UI. |
+| `index.html` | Interface completa, Cockpit em 3 cards, Dock, Drawer do comparador e Cartão de Embarque. |
+| `js/app.js` | Estado reativo, persistência (incl. feriados customizados), filtros, reset e controle da UI. |
 | `js/optimizer.js` | Motor de Programação Dinâmica, janela 1/2 anos, exclusão de períodos. |
-| `js/holidays.js` | Computus móvel, feriados fixos e recesso MGI interanual. |
-| `js/ribbon.js` | Linha do tempo panorâmica, fitas mensais e modo compacto. |
+| `js/holidays.js` | Computus móvel, helper `isFacultativoHoliday`, feriados fixos e recesso MGI interanual. |
+| `js/ribbon.js` | Linha do tempo panorâmica, fitas mensais e cápsula ultra-slim. |
+| `js/mini-calendar.js` | Renderizador da grade 7xN com bordas semânticas desacopladas. |
 | `js/tags.js` | Motor de 30+ arquétipos temáticos para os cenários. |
-| `js/render.js` | Motor desacoplado de templates, cards de cenário e tabela corporativa SEI. |
+| `js/render.js` | Motor desacoplado de templates, cards de cenário, boarding pass e tabela corporativa SEI. |
+| `server.js` / `package.json` | Servidor estático seguro para preview/execução local e scripts `dev`, `build`, `lint`. |
 | `test_suite.js` | Suíte de testes automatizados com 33 asserções. |
+| `ROADMAP_IDEIAS.md` | Banco organizado de ideias futuras (Travel UX, Copiloto, Auditor, Docente, PWA). |
 | `GUIA_CORES_SISTEMA.md` | Design System com a paleta oficial corporativa. |
 | `REGRAS_ALGORITMO.md` | Especificação formal dos algoritmos e base legal (Lei 8.112/90). |
 | `GEMINI.md` | Diretrizes de segurança, governança e integridade técnica. |
@@ -234,19 +255,14 @@ O repositório e a máquina possuem 3 camadas de blindagem ativas:
 
 ## 6. INSTRUÇÃO PARA ABRIR A NOVA CONVERSA DO PROJETO
 
-Ao abrir a nova conversa no Antigravity:
-1. Verifique se o projeto ativo é `C:\Users\nexo\github\folga-extra`.
+Ao abrir a nova conversa:
+1. Verifique se o projeto ativo é `C:\Users\nexo\github\folga-extra` (**Otimiza Férias**).
 2. Envie o seguinte prompt inicial:
-   > *"Estou retomando o projeto Folga Extra a partir de @STATUS_PROJETO.md e @conversation://f1f763d6-076e-4543-a905-f0eaa0736efd. O ambiente está com 33/33 testes aprovados. Vamos definir o próximo passo do desenvolvimento."*
+   > *"Estou retomando o projeto Otimiza Férias (UFBA) a partir de @STATUS_PROJETO.md e @ROADMAP_IDEIAS.md. O ambiente está na v3.6.0 com 33/33 testes aprovados. Vamos escolher a próxima frente do roadmap."*
 
 ---
 
 ## 7. BACKLOG E PROJETOS FUTUROS (ROADMAP)
 
-### A. Copiloto Interativo de Férias & Fixação de Etapas (Pinning & Wizard)
-- **Conceito:** Permitir ao servidor definir uma etapa âncora prioritária (ex.: férias em Julho para acompanhar filhos ou no Carnaval) e fixar essa data com um botão `[📌 Fixar Parcela]`.
-- **Comportamento Algorítmico:** O otimizador congela a parcela escolhida, desconta os dias da cota anual e recalcula dinamicamente por Programação Dinâmica as melhores brechas remanescentes para as etapas seguintes, respeitando o intervalo mínimo de 60 dias de recarga (anti-fadiga).
-- **Modos de Operação Previstos:**
-  1. *Modo Copiloto (Alfinete no Card):* Usuário fixa uma parcela de um resultado e o sistema recalcula as demais na hora.
-  2. *Modo Construtor Guiado (Passo a Passo):* Wizard interativo que sugere primeiro as melhores janelas principais e depois arremata os períodos complementares.
+O backlog completo — incluindo o **Copiloto com Fixação de Etapas (`📌 Fixar Parcela`)**, **Modo Auditor**, **evolução Travel UX estilo site de passagens aéreas**, **Heatmap de Alavancagem**, **Bilhete PNG/QR Code**, **Perfil Docente 45d** e **PWA 100% local** — foi consolidado e priorizado por frentes em [`ROADMAP_IDEIAS.md`](./ROADMAP_IDEIAS.md).
 

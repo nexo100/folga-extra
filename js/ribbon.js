@@ -179,16 +179,16 @@
           
           <!-- LADO ESQUERDO: BRAND + BADGE OPÇÃO + DIAS LIVRES -->
           <div class="flex items-center gap-2 shrink-0">
-            <span class="hidden sm:inline-flex items-center gap-1 font-black text-xs text-amber-300 pr-1.5 border-r border-slate-700/80 cursor-pointer" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
-              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i> Folga Extra
+            <span class="hidden sm:inline-flex items-center gap-1 font-black text-xs text-amber-300 pr-1.5 border-r border-slate-700/80 cursor-pointer whitespace-nowrap" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
+              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i> Otimiza Férias
             </span>
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs whitespace-nowrap">
               ${isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-slate-950"></i>' : '<i data-lucide="sparkles" class="w-3 h-3 text-slate-950"></i>'}
               Opção ${scenarioIndex + 1}
             </span>
-            <span class="font-mono font-black text-amber-300 text-xs flex items-center gap-1">
+            <span class="font-mono tabular-nums font-black text-amber-300 text-xs flex items-center gap-1 whitespace-nowrap">
               🔥 ${scenario.totalOff}d Livres
-              <span class="text-emerald-400 font-bold text-[10px] hidden xs:inline">(+${scenario.extraGain}d)</span>
+              <span class="text-emerald-400 font-bold text-[10px] hidden sm:inline">(+${scenario.extraGain}d)</span>
             </span>
           </div>
 
@@ -221,8 +221,8 @@
     }
 
     let html = `
-      <div class="bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl shadow-slate-950/10 border-2 border-amber-300/80 space-y-2.5 sm:space-y-3 transition-all duration-300">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-100 pb-2.5">
+      <div class="bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-xl shadow-slate-950/10 border-2 border-amber-300/80 space-y-2 sm:space-y-3 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-100 pb-2 sm:pb-2.5">
           <div class="flex items-center gap-2.5">
             <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 text-amber-400 border border-slate-800 flex items-center justify-center shrink-0 shadow-xs cursor-pointer" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Voltar ao início">
               <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
@@ -237,19 +237,19 @@
                   Visualizando: Opção ${scenarioIndex + 1} (${splitText} dias)
                 </span>
               </div>
-              <p class="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">Mostrando a cadência real da opção selecionada abaixo (${scenario.totalOff} dias livres no total).</p>
+              <p class="hidden sm:block text-[11px] text-slate-500 mt-0.5">Mostrando a cadência real da opção selecionada abaixo (${scenario.totalOff} dias livres no total).</p>
             </div>
           </div>
           
           <div class="flex items-center gap-2 text-xs self-start sm:self-auto flex-wrap">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[10px] sm:text-[11px] font-bold shadow-2xs">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono tabular-nums text-[10px] sm:text-[11px] font-bold shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               ${scenario.totalOff} Dias Sem Trabalhar (${scenario.extraGain >= 0 ? '+' : ''}${scenario.extraGain}d Ganho)
             </span>
             <button type="button"
               id="btnToggleRibbonCollapse"
               onclick="event.stopPropagation(); window.OtimizaApp ? window.OtimizaApp.toggleRibbonCollapse() : toggleRibbonCollapse()"
-              class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-[10px] sm:text-xs transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700 shadow-2xs"
+              class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-[10px] sm:text-xs transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700 shadow-2xs whitespace-nowrap"
               title="Fixar cápsula ultra-fina (36px) para economizar espaço de rolagem">
               <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>⚡ Modo Cápsula (36px)</span>

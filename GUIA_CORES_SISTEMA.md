@@ -1,9 +1,9 @@
-# Sistema de Design e Mapeamento Refinado de Cores • Folga Extra (UFBA)
-> **Versão:** 3.3.2 • **Data de Auditoria:** 27/09/2026  
-> **Arquivos Analisados:** `index.html`, `js/app.js`, `js/mini-calendar.js`, `js/ribbon.js`, `js/holidays.js`, `js/tags.js`  
+# Sistema de Design e Mapeamento Refinado de Cores • Otimiza Férias (UFBA)
+> **Versão:** 3.6.0  
+> **Arquivos Analisados:** `index.html`, `js/app.js`, `js/render.js`, `js/mini-calendar.js`, `js/ribbon.js`, `js/holidays.js`, `js/tags.js`  
 > **Status dos Testes:** 33/33 Testes Aprovados (`node test_suite.js`)
 
-Este documento é o inventário exaustivo de todas as cores, tonalidades, tokens utilitários, papéis semânticos e inconsistências detectadas na interface do **Folga Extra**.
+Este documento é o inventário exaustivo de todas as cores, tonalidades, tokens utilitários, papéis semânticos e harmonizações aplicadas na interface do **Otimiza Férias** *(repositório `folga-extra`)*.
 
 ---
 

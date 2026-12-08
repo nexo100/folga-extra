@@ -317,6 +317,23 @@
     return generateHolidays(years, locationOrOptions, autoBridgeArg, carnavalCircuitoArg, recessShiftArg, includeVesperasArg);
   }
 
+  function isFacultativoHoliday(hInfo) {
+    if (!hInfo) return false;
+    const type = (hInfo.type || '').toLowerCase();
+    const name = (hInfo.name || '').toLowerCase();
+    return (
+      type === 'recesso' ||
+      type === 'vespera' ||
+      type === 'ponte' ||
+      type === 'servidor' ||
+      name.includes('facultativo') ||
+      name.includes('recesso') ||
+      name.includes('ponte') ||
+      name.includes('véspera') ||
+      name.includes('vespera')
+    );
+  }
+
   return {
     DAYS_NAME,
     getEasterDate,
@@ -325,6 +342,7 @@
     formatDate,
     formatISODate,
     parseDate,
+    isFacultativoHoliday,
     generateHolidays,
     generateHolidaysForRange
   };

@@ -1,6 +1,6 @@
 {
-  "name": "Folga Extra • Otimizador de Férias UFBA",
-  "short_name": "Folga Extra",
+  "name": "Otimiza Férias • Planejador Inteligente UFBA",
+  "short_name": "Otimiza Férias",
   "description": "Otimizador inteligente de férias para servidores públicos federais da UFBA e Salvador / BA. Cálculo exato de alavancagem, feriados e pontes oficiais.",
   "start_url": "./index.html",
   "scope": "./",
