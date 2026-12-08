@@ -1,4 +1,4 @@
-# DIRETRIZES E REGRAS MANDATÓRIAS DO PROJETO FOLGA EXTRA
+# DIRETRIZES E REGRAS MANDATÓRIAS DO PROJETO OTIMIZA FÉRIAS
 
 ## 1. POLÍTICA DE SEGURANÇA, REDE E PRIVACIDADE (ESTRITA E PERMANENTE)
 - **Proibição Absoluta de Ferramentas de Tunelamento**: É terminantemente proibido instalar, iniciar ou sugerir o uso de ferramentas de tunelamento reverso ou exposição pública de rede, tais como `localtunnel`, `ngrok`, `cloudflared`, `serveo`, `pagekite`, `bore`, `pinggy` ou equivalentes.

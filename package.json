@@ -1,8 +1,8 @@
 {
-  "name": "folga-extra",
-  "version": "1.0.0",
+  "name": "otimiza-ferias",
+  "version": "3.6.0",
   "private": true,
-  "description": "Otimizador inteligente de férias para servidores públicos federais da UFBA e Salvador / BA.",
+  "description": "Otimiza Férias • Planejador inteligente de férias para servidores públicos federais da UFBA e Salvador / BA.",
   "main": "server.js",
   "scripts": {
     "dev": "node server.js",

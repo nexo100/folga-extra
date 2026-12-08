@@ -25,5 +25,5 @@ app.get(['/', '/index.html'], (_req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`Folga Extra dev server running at http://${HOST}:${PORT}`);
+  console.log(`Otimiza Férias dev server running at http://${HOST}:${PORT}`);
 });
