@@ -35,7 +35,7 @@
     if (!container) {
       container = document.createElement('div');
       container.id = 'toastContainer';
-      container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none';
+      container.className = 'fixed bottom-20 sm:bottom-6 right-4 sm:right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none';
       container.setAttribute('role', 'status');
       container.setAttribute('aria-live', 'polite');
       document.body.appendChild(container);
@@ -113,6 +113,8 @@
     hasCalculated: false,
     showAllScenarios: false,
     ribbonCollapsed: false,
+    ribbonFloatingVisible: false,
+    floatingRibbonExpanded: false,
 
     // Ponto 2: Janela Personalizada & Períodos a Evitar
     customWindowEnabled: false,
@@ -824,6 +826,154 @@
     showToast(`Folga personalizada "${cleanName}" (${formatDate(d)}) salva no seu calendário.`, 'success');
   }
 
+  function getActiveRibbonWindowOpt() {
+    return state.customWindowEnabled ? { windowStartDate: state.windowStartDate, windowYears: state.windowYears } : null;
+  }
+
+  function renderFloatingRibbonHud() {
+    if (typeof document === 'undefined') return;
+    const inner = document.getElementById('annualRibbonFloatingInner');
+    const popover = document.getElementById('annualRibbonFloatingPopover');
+    const scIdx = state.activeScenarioIndex || 0;
+    const sc = state.currentScenarios && state.currentScenarios[scIdx];
+    if (!inner || !sc) return;
+
+    const winOpt = getActiveRibbonWindowOpt();
+    inner.innerHTML = renderAnnualRibbon(
+      sc,
+      state.selectedYear,
+      scIdx,
+      state.holidays,
+      winOpt,
+      true,
+      {
+        isFloating: true,
+        toggleAction: 'toggleFloatingRibbonExpand',
+        isPopoverExpanded: Boolean(state.floatingRibbonExpanded)
+      }
+    );
+
+    if (popover) {
+      if (state.floatingRibbonExpanded) {
+        popover.innerHTML = renderAnnualRibbon(
+          sc,
+          state.selectedYear,
+          scIdx,
+          state.holidays,
+          winOpt,
+          false,
+          {
+            isFloating: true,
+            toggleAction: 'toggleFloatingRibbonExpand',
+            isPopoverExpanded: true
+          }
+        );
+        popover.classList.remove('hidden');
+      } else {
+        popover.classList.add('hidden');
+        popover.innerHTML = '';
+      }
+    }
+
+    if (typeof window !== 'undefined' && window.lucide) {
+      window.lucide.createIcons({ root: inner });
+      if (popover && state.floatingRibbonExpanded) {
+        window.lucide.createIcons({ root: popover });
+      }
+    }
+  }
+
+  function closeFloatingRibbonPopover() {
+    if (!state.floatingRibbonExpanded) return;
+    state.floatingRibbonExpanded = false;
+    renderFloatingRibbonHud();
+  }
+
+  function toggleFloatingRibbonExpand() {
+    state.floatingRibbonExpanded = !state.floatingRibbonExpanded;
+    state._floatingPopoverScrollY = typeof window !== 'undefined' ? (window.scrollY || window.pageYOffset || 0) : 0;
+    renderFloatingRibbonHud();
+  }
+
+  function syncFloatingRibbonHud() {
+    if (typeof document === 'undefined') return;
+    const hud = document.getElementById('annualRibbonFloatingHud');
+    const ribbonContainer = document.getElementById('annualRibbonContainer');
+    const resultsSection = document.getElementById('resultsSection');
+    if (!hud || !ribbonContainer) return;
+
+    const hasResults = Boolean(
+      resultsSection &&
+      !resultsSection.classList.contains('hidden') &&
+      state.currentScenarios &&
+      state.currentScenarios.length > 0
+    );
+
+    let shouldShow = false;
+    if (hasResults && typeof ribbonContainer.getBoundingClientRect === 'function') {
+      const rect = ribbonContainer.getBoundingClientRect();
+      // Mostra a cápsula flutuante assim que a fita panorâmica sai do topo da tela
+      shouldShow = rect.bottom < 12;
+    }
+
+    if (shouldShow) {
+      if (!state.ribbonFloatingVisible) {
+        state.ribbonFloatingVisible = true;
+        renderFloatingRibbonHud();
+      } else if (state.floatingRibbonExpanded && typeof window !== 'undefined') {
+        const curY = window.scrollY || window.pageYOffset || 0;
+        if (Math.abs(curY - (state._floatingPopoverScrollY || 0)) > 140) {
+          state.floatingRibbonExpanded = false;
+          renderFloatingRibbonHud();
+        }
+      }
+      hud.classList.remove('-translate-y-24', 'opacity-0', 'pointer-events-none');
+      hud.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+    } else {
+      if (state.ribbonFloatingVisible || state.floatingRibbonExpanded) {
+        state.ribbonFloatingVisible = false;
+        state.floatingRibbonExpanded = false;
+        const popover = document.getElementById('annualRibbonFloatingPopover');
+        if (popover) {
+          popover.classList.add('hidden');
+          popover.innerHTML = '';
+        }
+      }
+      hud.classList.add('-translate-y-24', 'opacity-0', 'pointer-events-none');
+      hud.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+    }
+  }
+
+  function initRibbonScrollListener() {
+    if (typeof window === 'undefined' || state._ribbonScrollInitialized) return;
+    state._ribbonScrollInitialized = true;
+    let ticking = false;
+    const onScrollOrResize = () => {
+      if (ticking) return;
+      ticking = true;
+      const run = () => {
+        ticking = false;
+        syncFloatingRibbonHud();
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(run);
+      } else {
+        run();
+      }
+    };
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('click', (e) => {
+        if (!state.floatingRibbonExpanded) return;
+        const hud = document.getElementById('annualRibbonFloatingHud');
+        if (hud && e.target && typeof hud.contains === 'function' && !hud.contains(e.target)) {
+          closeFloatingRibbonPopover();
+        }
+      });
+    }
+  }
+
   function toggleRibbonCollapse() {
     state.ribbonCollapsed = !state.ribbonCollapsed;
     const ribbonContainer = document.getElementById('annualRibbonContainer');
@@ -834,10 +984,11 @@
         state.selectedYear,
         state.activeScenarioIndex || 0,
         state.holidays,
-        state.customWindowEnabled ? { windowStartDate: state.windowStartDate, windowYears: state.windowYears } : null,
+        getActiveRibbonWindowOpt(),
         state.ribbonCollapsed
       );
       if (window.lucide) window.lucide.createIcons({ root: ribbonContainer });
+      syncFloatingRibbonHud();
     }
   }
 
@@ -860,10 +1011,13 @@
         state.selectedYear,
         sIdx,
         state.holidays,
-        state.customWindowEnabled ? { windowStartDate: state.windowStartDate, windowYears: state.windowYears } : null,
+        getActiveRibbonWindowOpt(),
         state.ribbonCollapsed
       );
     }
+
+    // Atualiza também a cápsula flutuante para refletir a opção ativa imediatamente
+    renderFloatingRibbonHud();
 
     // Atualiza botões e indicadores em todos os cards
     state.currentScenarios.forEach((_, idx) => {
@@ -883,9 +1037,9 @@
 
       if (card) {
         if (isSelected) {
-          card.className = 'bg-gradient-to-br from-amber-100/80 via-white to-amber-50/70 rounded-3xl border-2 border-amber-400 shadow-xl ring-4 ring-amber-400/25 transition-all duration-300 overflow-hidden';
+          card.className = 'scroll-mt-16 bg-gradient-to-br from-amber-100/80 via-white to-amber-50/70 rounded-3xl border-2 border-amber-400 shadow-xl ring-4 ring-amber-400/25 transition-all duration-300 overflow-hidden';
         } else {
-          card.className = 'bg-white/95 rounded-3xl border-2 border-amber-200/90 shadow-md shadow-amber-500/5 transition-all duration-300 overflow-hidden hover:border-amber-400 hover:shadow-xl hover:bg-gradient-to-br hover:from-amber-50/40 hover:via-white hover:to-amber-50/30 cursor-pointer';
+          card.className = 'scroll-mt-16 bg-white/95 rounded-3xl border-2 border-amber-200/90 shadow-md shadow-amber-500/5 transition-all duration-300 overflow-hidden hover:border-amber-400 hover:shadow-xl hover:bg-gradient-to-br hover:from-amber-50/40 hover:via-white hover:to-amber-50/30 cursor-pointer';
         }
       }
     });
@@ -897,12 +1051,7 @@
     }
 
     if (shouldScroll && ribbonContainer) {
-      const rect = ribbonContainer.getBoundingClientRect();
-      // Se a fita já está visível (fixada no topo via position: sticky em top: 0), não faz scroll brusco para cima
-      const isStickyVisible = rect.top >= -20 && rect.top <= 80 && rect.bottom > 40;
-      if (!isStickyVisible) {
-        ribbonContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
+      ribbonContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -1327,8 +1476,11 @@
     }
 
     state.currentScenarios = scenarios;
+    state.floatingRibbonExpanded = false;
     setScenarioFilter(state.activeFilter || 'all');
     savePreferences();
+    renderFloatingRibbonHud();
+    syncFloatingRibbonHud();
 
     if (window.lucide && resultsSection) window.lucide.createIcons({ root: resultsSection });
 
@@ -1544,11 +1696,11 @@
         btn.disabled = isDisabled;
         btn.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
         if (isActive) {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0';
+          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0 whitespace-nowrap';
         } else if (isDisabled) {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-45 bg-slate-50 text-slate-400 border border-slate-200/70 shrink-0';
+          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-45 bg-slate-50 text-slate-400 border border-slate-200/70 shrink-0 whitespace-nowrap';
         } else {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0';
+          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap';
         }
       }
     });
@@ -2418,6 +2570,7 @@
       if (e.key === 'Escape') {
         closeComparatorDrawer();
         closeBoardingPassModal();
+        closeFloatingRibbonPopover();
         return;
       }
       if (e.key === 'Tab' && typeof document !== 'undefined') {
@@ -2472,6 +2625,9 @@
       removeExcludedPeriod,
       renderExcludedPeriods,
       toggleRibbonCollapse,
+      toggleFloatingRibbonExpand,
+      closeFloatingRibbonPopover,
+      syncFloatingRibbonHud,
       toggleShowAllScenarios,
       buildBadgesHtml,
       buildPeriodHtml,
@@ -2525,6 +2681,9 @@
     window.removeExcludedPeriod = removeExcludedPeriod;
     window.renderExcludedPeriods = renderExcludedPeriods;
     window.toggleRibbonCollapse = toggleRibbonCollapse;
+    window.toggleFloatingRibbonExpand = toggleFloatingRibbonExpand;
+    window.closeFloatingRibbonPopover = closeFloatingRibbonPopover;
+    window.syncFloatingRibbonHud = syncFloatingRibbonHud;
     window.toggleShowAllScenarios = toggleShowAllScenarios;
     window.computeScenarioFilterCounts = computeScenarioFilterCounts;
     window.setScenarioFilter = setScenarioFilter;
@@ -2544,6 +2703,7 @@
       loadPreferences();
       initWorkingDaysUI();
       onYearOrLocationChange();
+      initRibbonScrollListener();
       // Não executa simulação na carga inicial: os resultados permanecem 100% ocultos até o clique em Calcular
       if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
     });
@@ -2572,6 +2732,9 @@
       removeExcludedPeriod,
       renderExcludedPeriods,
       toggleRibbonCollapse,
+      toggleFloatingRibbonExpand,
+      closeFloatingRibbonPopover,
+      syncFloatingRibbonHud,
       toggleShowAllScenarios,
       buildBadgesHtml,
       buildPeriodHtml,

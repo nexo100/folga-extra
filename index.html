@@ -567,7 +567,7 @@
     </section>
 
     <!-- SEÇÃO DE RESULTADOS -->
-    <section id="resultsSection" class="space-y-6 hidden">
+    <section id="resultsSection" class="space-y-6 hidden scroll-mt-16">
 
       <!-- CABEÇALHO DE RESULTADOS -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
@@ -581,48 +581,56 @@
         <div id="resultsSummaryBadge" class="self-start sm:self-auto"></div>
       </div>
 
-      <!-- CONTAINER DA FITA ANUAL DO TEMPO (ANNUAL RHYTHM RIBBON - STICKY HUD) -->
-      <div id="annualRibbonContainer" class="sticky top-0 z-40 transition-all duration-300 py-1.5">
+      <!-- CONTAINER DA FITA ANUAL DO TEMPO NO FLUXO NATURAL (SEM BLOQUEAR A TELA AO ROLAR) -->
+      <div id="annualRibbonContainer" class="scroll-mt-16 transition-all duration-300">
         <!-- Renderizado dinamicamente pelo ribbon.js -->
       </div>
 
+      <!-- CÁPSULA FLUTUANTE AUTOMÁTICA AO ROLAR (APARECE QUANDO A FITA COMPLETA SAI DO TOPO) -->
+      <div id="annualRibbonFloatingHud"
+        aria-label="Resumo compacto da Fita Anual"
+        class="fixed top-2.5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-5xl transition-all duration-200 -translate-y-24 opacity-0 pointer-events-none">
+        <div id="annualRibbonFloatingInner"></div>
+        <div id="annualRibbonFloatingPopover" class="hidden mt-2 max-h-[75vh] overflow-y-auto custom-scrollbar rounded-2xl sm:rounded-3xl shadow-2xl"></div>
+      </div>
+
       <!-- BARRA DE FILTROS RÁPIDOS DE ROTAS (AGREGADOR DE BILHETES) -->
-      <div id="scenarioFiltersBar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-sm">
-        <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 sm:pb-0">
+      <div id="scenarioFiltersBar" class="scroll-mt-16 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-sm">
+        <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar py-1 sm:py-0.5">
           <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 pl-2 pr-1 flex items-center gap-1 shrink-0 select-none">
             <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i> Filtros:
           </span>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('all') : setScenarioFilter('all')" id="filterBtn_all" aria-pressed="true"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0 whitespace-nowrap">
             <span>Todas as Opções</span>
             <span id="filterCount_all" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-amber-400/20 text-amber-200"></span>
           </button>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('top3') : setScenarioFilter('top3')" id="filterBtn_top3" aria-pressed="false"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap">
             <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-500"></i>
             <span>Top 3 Melhores</span>
             <span id="filterCount_top3" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('julho') : setScenarioFilter('julho')" id="filterBtn_julho" aria-pressed="false"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap">
             <i data-lucide="sun" class="w-3.5 h-3.5 text-sky-600"></i>
             <span>Férias de Julho</span>
             <span id="filterCount_julho" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('fim_de_ano') : setScenarioFilter('fim_de_ano')" id="filterBtn_fim_de_ano" aria-pressed="false"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
             <span>Fim de Ano</span>
             <span id="filterCount_fim_de_ano" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('10+10+10') : setScenarioFilter('10+10+10')" id="filterBtn_10_10_10" aria-pressed="false"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap">
             <i data-lucide="star" class="w-3.5 h-3.5 text-slate-500"></i>
             <span>10+10+10</span>
             <span id="filterCount_10_10_10" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>
           </button>
           <button type="button" onclick="window.OtimizaApp ? window.OtimizaApp.setScenarioFilter('zero_waste') : setScenarioFilter('zero_waste')" id="filterBtn_zero_waste" aria-pressed="false"
-            class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0">
+            class="filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap">
             <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
             <span>Desperdício Zero</span>
             <span id="filterCount_zero_waste" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600"></span>

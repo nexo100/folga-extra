@@ -297,7 +297,7 @@
         data-partition="${partitionKey}" 
         data-wasted="${sc.totalWasted}" 
         data-sidx="${sIdx}" 
-        class="${isRibbonActive
+        class="scroll-mt-16 ${isRibbonActive
         ? 'bg-gradient-to-br from-amber-100/80 via-white to-amber-50/70 rounded-3xl border-2 border-amber-400 shadow-xl ring-4 ring-amber-400/25 transition-all duration-300 overflow-hidden'
         : 'bg-white/95 rounded-3xl border-2 border-amber-200/90 shadow-md shadow-amber-500/5 transition-all duration-300 overflow-hidden hover:border-amber-400 hover:shadow-xl hover:bg-gradient-to-br hover:from-amber-50/40 hover:via-white hover:to-amber-50/30 cursor-pointer'}">
 

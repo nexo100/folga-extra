@@ -287,6 +287,22 @@ runTest('Integridade de fechamento de todas as tags <i data-lucide> nos template
   });
 });
 
+// 9. Ergonomia da Fita Anual: auto-cápsula ao rolar, sem jargão "Modo Cápsula (36px)" e grade responsiva mobile
+runTest('Ergonomia da Fita Anual (auto-cápsula no scroll, controles discretos e grade 3/4/6/12)', () => {
+  const ribbonSrc = fs.readFileSync(path.join(__dirname, 'js/ribbon.js'), 'utf8');
+  assert.ok(!ribbonSrc.includes('Modo Cápsula'), 'Fita Anual não deve exibir botão explícito "Modo Cápsula"');
+  assert.ok(!ribbonSrc.includes('(36px)'), 'Fita Anual não deve expor medida técnica "(36px)" na interface');
+  assert.ok(ribbonSrc.includes('grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-12'), 'Grade de meses deve ser responsiva em 3/4/6/12 colunas');
+
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(!html.includes('id="annualRibbonContainer" class="sticky'), 'Fita panorâmica completa não deve ficar sticky bloqueando metade da tela');
+  assert.ok(html.includes('id="annualRibbonFloatingHud"'), 'index.html deve declarar container da cápsula flutuante automática');
+  assert.ok(html.includes('id="annualRibbonFloatingPopover"'), 'index.html deve declarar popover opcional de 12 meses para a cápsula');
+
+  assert.strictEqual(typeof App.syncFloatingRibbonHud, 'function', 'app.js deve exportar syncFloatingRibbonHud');
+  assert.strictEqual(typeof App.toggleFloatingRibbonExpand, 'function', 'app.js deve exportar toggleFloatingRibbonExpand');
+});
+
 console.log('\n====================================================');
 console.log(`📊 RESULTADO REGRESSÕES: ${passed} passaram | ${failed} falharam`);
 console.log('====================================================');
