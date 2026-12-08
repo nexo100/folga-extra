@@ -1,9 +1,9 @@
 /**
  * sw.js - Service Worker Oficial • Otimiza Férias (UFBA)
- * Versão 3.7.0 - Suporte Completo a Funcionamento 100% Offline (Assets Locais + Cache-First)
+ * Versão 3.7.1 - Network-First para ativos locais (evita cache obsoleto) + Fallback 100% Offline
  */
 
-const CACHE_NAME = 'otimiza-ferias-v3.7.0';
+const CACHE_NAME = 'otimiza-ferias-v3.7.1';
 
 const STATIC_ASSETS = [
   './',
@@ -26,11 +26,23 @@ const STATIC_ASSETS = [
   './js/render.js'
 ];
 
-// Instalação do Service Worker e pré-cache de ativos fundamentais
+// Instalação do Service Worker e pré-cache atualizado (ignorando cache HTTP antigo)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      return Promise.all(
+        STATIC_ASSETS.map((asset) => {
+          return fetch(new Request(asset, { cache: 'reload', credentials: 'same-origin' }))
+            .then((response) => {
+              if (response && response.status === 200 && response.type === 'basic' && !response.redirected) {
+                return cache.put(asset, response);
+              }
+            })
+            .catch(() => {
+              // Ignora falhas individuais de pré-cache sem travar a ativação
+            });
+        })
+      );
     }).then(() => self.skipWaiting())
   );
 });
@@ -51,8 +63,8 @@ self.addEventListener('activate', (event) => {
 });
 
 // Estratégia de interceptação:
-// 1. Ativos locais da aplicação: Cache-First com fallback de rede
-// 2. CDNs externas (Tailwind, Lucide, Confetti, Google Fonts): Stale-While-Revalidate com cache dinâmico
+// 1. Ativos locais da aplicação (mesma origem): Network-First com atualização de cache e fallback offline
+// 2. Recursos externos (Google Fonts): Cache-First com Stale-While-Revalidate
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
@@ -60,44 +72,54 @@ self.addEventListener('fetch', (event) => {
   // Ignora requisições que não sejam GET
   if (req.method !== 'GET') return;
 
-  // Intercepta e aplica cache inteligente
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(req).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic' && !networkResponse.redirected) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(req, responseToCache);
+          });
+        }
+        return networkResponse;
+      }).catch(() => {
+        return caches.match(req).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          if (req.headers.get('accept')?.includes('text/html')) {
+            return caches.match('./index.html');
+          }
+        });
+      })
+    );
+    return;
+  }
+
+  // Recursos externos (ex: Google Fonts): Cache-First com revalidação em segundo plano
   event.respondWith(
     caches.match(req).then((cachedResponse) => {
       if (cachedResponse) {
-        // Se já está no cache, retorna imediatamente.
-        // Se for recurso externo, tenta atualizar o cache em segundo plano (Stale-While-Revalidate)
-        if (url.origin !== self.location.origin) {
-          fetch(req).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put(req, networkResponse);
-              });
-            }
-          }).catch(() => {
-            // Em modo offline, falha de rede silenciosa é esperada e segura
-          });
-        }
+        fetch(req).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected) {
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(req, networkResponse);
+            });
+          }
+        }).catch(() => {
+          // Em modo offline, falha de rede silenciosa é esperada e segura
+        });
         return cachedResponse;
       }
 
-      // Se não está no cache, busca na rede e salva no cache dinâmico
       return fetch(req).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type === 'error') {
+        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type === 'error' || networkResponse.redirected) {
           return networkResponse;
         }
-
         const responseToCache = networkResponse.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(req, responseToCache);
         });
-
         return networkResponse;
-      }).catch(() => {
-        // Se a rede falhar e a requisição for de página HTML, entrega index.html do cache
-        if (req.headers.get('accept')?.includes('text/html')) {
-          return caches.match('./index.html');
-        }
-      });
+      }).catch(() => undefined);
     })
   );
 });

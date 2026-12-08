@@ -8,11 +8,17 @@ const HOST = '0.0.0.0';
 app.disable('x-powered-by');
 
 // Serve public static assets only (avoid exposing server/config/dotfiles)
-app.use('/js', express.static(path.join(__dirname, 'js')));
-app.use('/icons', express.static(path.join(__dirname, 'icons')));
-app.use('/vendor', express.static(path.join(__dirname, 'vendor')));
+const noCacheStatic = {
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+};
+app.use('/js', express.static(path.join(__dirname, 'js'), noCacheStatic));
+app.use('/icons', express.static(path.join(__dirname, 'icons'), noCacheStatic));
+app.use('/vendor', express.static(path.join(__dirname, 'vendor'), noCacheStatic));
 
 app.get('/manifest.json', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'manifest.json'));
 });
 
@@ -22,6 +28,7 @@ app.get('/sw.js', (_req, res) => {
 });
 
 app.get(['/', '/index.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

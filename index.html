@@ -856,9 +856,20 @@
   <!-- PWA REGISTRATION & INSTALL PROMPT HANDLER -->
   <script>
     if ('serviceWorker' in navigator) {
+      const hadExistingController = Boolean(navigator.serviceWorker.controller);
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadExistingController && !swReloading) {
+          swReloading = true;
+          window.location.reload();
+        }
+      });
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
-          .then(reg => console.log('Otimiza Férias PWA: Service Worker ativo.', reg.scope))
+          .then(reg => {
+            console.log('Otimiza Férias PWA: Service Worker ativo.', reg.scope);
+            if (typeof reg.update === 'function') reg.update();
+          })
           .catch(err => console.warn('Otimiza Férias PWA: Falha ao registrar Service Worker:', err));
       });
     }

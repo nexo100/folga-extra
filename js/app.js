@@ -1350,11 +1350,15 @@
       // Dispara confetti com cooldown de 12 segundos para não sobrecarregar o usuário
       if (window.confetti && (now - lastConfetti > 12000)) {
         state._lastConfettiTime = now;
-        confetti({
-          particleCount: 50,
-          spread: 60,
-          origin: { y: 0.6 }
-        });
+        try {
+          window.confetti({
+            particleCount: 50,
+            spread: 60,
+            origin: { y: 0.6 }
+          });
+        } catch (_err) {
+          // Ignora falhas de canvas em ambientes restritos sem afetar a simulação
+        }
       }
       if (resultsSection) {
         resultsSection.scrollIntoView({ behavior: 'smooth' });

@@ -367,7 +367,7 @@
         </div>
 
         <!-- ACCORDION BODY (COLLAPSIBLE) -->
-        <div id="scenarioBody_${sIdx}" class="${isChampion ? '' : 'hidden'} border-t-2 border-amber-300/60 p-5 sm:p-6 space-y-4 bg-white/40 backdrop-blur-sm">
+        <div id="scenarioBody_${sIdx}" class="${isChampion ? '' : 'hidden'} border-t-2 border-amber-300/60 p-5 sm:p-6 space-y-4 bg-amber-50/40">
           ${tabsHtml}
           ${periodsBodyHtml}
 
