@@ -266,6 +266,27 @@ runTest('Contratos ARIA (aria-expanded, aria-controls, aria-pressed e role=tabli
   assert.ok(appSrc.includes('trapFocusInContainer'), 'app.js deve implementar focus trap para modal e drawer');
 });
 
+// 8. Integridade de tags <i data-lucide="..."> (evita duplicação pelo HTML5 Adoption Agency e destruição de DOM)
+runTest('Integridade de fechamento de todas as tags <i data-lucide> nos templates HTML/JS', () => {
+  const filesToScan = [
+    'index.html',
+    'js/app.js',
+    'js/render.js',
+    'js/ribbon.js',
+    'js/mini-calendar.js',
+    'js/tags.js'
+  ];
+  filesToScan.forEach(rel => {
+    const content = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    const lines = content.split('\n');
+    lines.forEach((line, idx) => {
+      const opens = (line.match(/<i\b[^>]*>/g) || []).length;
+      const closes = (line.match(/<\/i>/g) || []).length;
+      assert.strictEqual(opens, closes, `Tag <i> mal fechada em ${rel}:${idx + 1} -> ${line.trim()}`);
+    });
+  });
+});
+
 console.log('\n====================================================');
 console.log(`📊 RESULTADO REGRESSÕES: ${passed} passaram | ${failed} falharam`);
 console.log('====================================================');

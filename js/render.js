@@ -170,7 +170,7 @@
                 <span>🛫 1º DIA LIVRE REAL</span>
                 <span class="hidden md:flex items-center gap-1 text-amber-400" aria-hidden="true">
                   <span class="w-4 border-t border-dashed border-amber-400"></span>
-                  <i data-lucide="plane" class="w-3 h-3 text-amber-500"></span>
+                  <i data-lucide="plane" class="w-3 h-3 text-amber-500"></i>
                   <span class="w-4 border-t border-dashed border-amber-400"></span>
                 </span>
               </div>
