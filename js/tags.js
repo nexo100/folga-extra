@@ -83,7 +83,7 @@
       return { text: '🌽 Tradição & Fim de Ano • São João, 2 de Julho e Recesso', style: THEME_STYLE };
     }
     if (hasServidor && hasFinados && hasConsciencia) {
-      return { text: '💼 Super Novembro do Servidor • 3 Feriados Alavancados', style: THEME_STYLE };
+      return { text: '💼 Super Novembro do Servidor • 3 Feriados Conectados', style: THEME_STYLE };
     }
     if (hasSemanaSanta && hasTiradentes && hasTrabalhador) {
       return { text: '🌿 Tríade de Outono • Semana Santa, Tiradentes e 1º de Maio', style: THEME_STYLE };
@@ -155,13 +155,13 @@
       return { text: '🏖️ Férias de Julho • Pausa da Independência da Bahia', style: THEME_STYLE };
     }
     if (hasNatal && !hasAnoNovo) {
-      return { text: '🎄 Turma de Natal • Ceia em Família e Recesso MGI', style: THEME_STYLE };
+      return { text: '🎄 Turma de Natal • Recesso de Fim de Ano', style: THEME_STYLE };
     }
     if (hasAnoNovo && !hasNatal) {
-      return { text: '🎆 Turma de Réveillon • Virada de Ano e Recesso MGI', style: THEME_STYLE };
+      return { text: '🎆 Turma de Ano Novo • Recesso de Fim de Ano', style: THEME_STYLE };
     }
     if (hasRecesso) {
-      return { text: '🎄 Travessia de Ano • Super Emenda de Fim de Ano MGI', style: THEME_STYLE };
+      return { text: '🎄 Recesso de Fim de Ano • Virada em Casa', style: THEME_STYLE };
     }
     if (hasConsciencia) {
       return { text: '✊ Feriado da Consciência Negra • Pausa de Novembro', style: THEME_STYLE };
@@ -186,39 +186,39 @@
     // GRUPO 5: PADRÕES ESTRUTURAIS, SAÚDE E FORMATOS ESPECÍFICOS
     // ----------------------------------------------------
     if (distributeThroughoutYear) {
-      return { text: '🌊 Ritmo Anti-Fadiga • 3 Grandes Recargas Espaçadas', style: THEME_STYLE };
+      return { text: '🌊 Ritmo Anti-Fadiga • Pausas Espaçadas ao Longo do Ano', style: THEME_STYLE };
     }
     if (hasCompDays && isHighLeverage) {
-      return { text: '⏱️ Banco de Horas Turbo • Folgas Cirurgicamente Alocadas', style: THEME_STYLE };
+      return { text: '⏱️ Banco de Horas Aplicado nas Melhores Pontes', style: THEME_STYLE };
     }
     if (hasMiniPeriod && isHighLeverage) {
-      return { text: '🚀 Miniférias Turbinadas • Período Curto com Máximo Ganho', style: THEME_STYLE };
+      return { text: '🚀 Período Curto com Grande Aproveitamento', style: THEME_STYLE };
     }
     if (numPeriods === 1) {
       const startMonth = sc.periods[0].startDate.getMonth();
       if (startMonth <= 1 || startMonth === 11) {
-        return { text: '☀️ Cota Integral de Verão • 30d Contínuos de Descanso', style: THEME_STYLE };
+        return { text: '☀️ Cota Integral de Verão', style: THEME_STYLE };
       }
       if (startMonth === 5 || startMonth === 6) {
-        return { text: '🏖️ Cota Integral de Meio de Ano • 30d Contínuos em Julho', style: THEME_STYLE };
+        return { text: '🏖️ Férias Integrais de Meio de Ano', style: THEME_STYLE };
       }
-      return { text: '☀️ Cota Integral • Grande Recarga Contínua (30d)', style: THEME_STYLE };
+      return { text: '☀️ Férias Integrais Contínuas', style: THEME_STYLE };
     }
     const partitionKey = sc.partition ? sc.partition.join('+') : (sc.split ? sc.split.slice().sort((a, b) => b - a).join('+') : '');
     if (splitKey === '15+15' || partitionKey === '15+15') {
-      return { text: '⚖️ Semestral Clássico • 2 Grandes Descansos Equilibrados', style: THEME_STYLE };
+      return { text: '⚖️ Semestral Clássico • 2 Grandes Descansos', style: THEME_STYLE };
     }
     if (splitKey === '10+10+10' || partitionKey === '10+10+10') {
-      return { text: '🎯 Tríade Equilibrada • Pausas Regulares ao Longo do Ano', style: THEME_STYLE };
+      return { text: '🎯 3 Pausas Iguais ao Longo do Ano', style: THEME_STYLE };
     }
     if (splitKey === '15+10+5' || partitionKey === '15+10+5') {
-      return { text: '⚡ Estratégia Escalonada • Pausa Principal com Miniférias', style: THEME_STYLE };
+      return { text: '⚡ Pausa Principal com Dois Descansos Extras', style: THEME_STYLE };
     }
     if (isZeroWaste && isHighLeverage) {
-      return { text: '🎯 Precisão Cirúrgica • Desperdício Zero e Alta Alavancagem', style: THEME_STYLE };
+      return { text: '🎯 Férias sem Desperdício em Fins de Semana', style: THEME_STYLE };
     }
 
-    return { text: '✨ Alavancagem Otimizada • Fins de Semana sem Desperdício', style: THEME_STYLE };
+    return { text: '✨ Férias Bem Aproveitadas no Calendário', style: THEME_STYLE };
   }
 
   return {

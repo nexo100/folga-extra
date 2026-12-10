@@ -1,9 +1,9 @@
 /**
  * sw.js - Service Worker Oficial • Otimiza Férias (UFBA)
- * Versão 3.7.10 - Resultados em linha única sem alavancagem, Cockpit limpo, alinhamento do Recesso e refino da Barra Fixa e Comparador
+ * Versão 3.7.11 - Redesign completo: divisão visível sem repetições, mini-calendário sempre visível e clicável, matriz de comparação responsiva e texto livre de jargões
  */
 
-const CACHE_NAME = 'otimiza-ferias-v3.7.10';
+const CACHE_NAME = 'otimiza-ferias-v3.7.11';
 
 const STATIC_ASSETS = [
   './',

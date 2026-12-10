@@ -42,17 +42,70 @@
   }
 
   /**
+   * Agrupa feriados repetidos de um mesmo evento (ex.: 6 dias de Carnaval -> "Carnaval (6d)")
+   * e limpa siglas burocráticas (MGI/SRT) para leitura natural sem mural de tags.
+   */
+  function normalizeHolidayGroupName(rawName) {
+    const clean = String(rawName || '')
+      .replace(/\s*\([^)]*MGI[^)]*\)/gi, '')
+      .replace(/\bMGI\b/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    const lower = clean.toLowerCase();
+    if (!clean) return 'Feriado';
+    if (lower.includes('carnaval') || lower.includes('cinzas')) return 'Carnaval';
+    if (lower.includes('recesso')) return 'Recesso de Fim de Ano';
+    if (lower.includes('véspera de natal') || lower.includes('vespera de natal')) return 'Véspera de Natal';
+    if (lower.includes('véspera de ano') || lower.includes('vespera de ano')) return 'Véspera de Ano Novo';
+    if (lower.includes('ponte')) return 'Ponte de Feriado';
+    if (lower.includes('são joão') || lower.includes('sao joao')) return 'São João';
+    if (lower.includes('independência da bahia') || lower.includes('2 de julho')) return '2 de Julho';
+    if (lower.includes('consciência negra') || lower.includes('consciencia negra')) return 'Consciência Negra';
+    if (lower.includes('corpus christi')) return 'Corpus Christi';
+    if (lower.includes('sexta-feira santa') || lower.includes('paixão') || lower.includes('páscoa') || lower.includes('pascoa')) return 'Semana Santa';
+    if (lower.includes('servidor público') || lower.includes('servidor publico')) return 'Dia do Servidor';
+    if (lower.includes('nossa senhora da conceição') || lower.includes('conceicao da praia')) return 'Conceição da Praia';
+    if (lower.includes('nossa senhora aparecida')) return 'N. Sra. Aparecida';
+    if (lower.includes('proclamação da república')) return 'Proclamação da República';
+    if (lower.includes('independência do brasil')) return '7 de Setembro';
+    if (lower.includes('dia do trabalhador') || lower.includes('dia do trabalho')) return 'Dia do Trabalho';
+    if (lower.includes('confraternização universal')) return 'Ano Novo';
+    return clean;
+  }
+
+  function groupHolidaysForDisplay(list) {
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const groups = [];
+    const map = new Map();
+    list.forEach((h) => {
+      if (!h) return;
+      const label = normalizeHolidayGroupName(h.name);
+      const isFac = typeof isFacultativoHoliday === 'function'
+        ? isFacultativoHoliday(h)
+        : (h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo')));
+      const detail = h.date ? `${formatDate(h.date)} (${h.name || label})` : (h.name || label);
+      if (map.has(label)) {
+        const entry = map.get(label);
+        entry.count += 1;
+        entry.details.push(detail);
+      } else {
+        const entry = { label, count: 1, isFacultativo: isFac, details: [detail] };
+        map.set(label, entry);
+        groups.push(entry);
+      }
+    });
+    return groups;
+  }
+
+  /**
    * Gera no máximo 1 rótulo curto de destaque para o card (disciplina zero-poluição).
    */
   function buildBadgesHtml(sc, sIdx, _distributeThroughoutYear) {
-    const partitionKey = sc.partition ? sc.partition.join('+') : (sc.split ? sc.split.slice().sort((a, b) => b - a).join('+') : '');
-    const splitKey = sc.split ? sc.split.join('+') : '';
-
     if (sIdx === 0 || sc.category === 'Campeã') {
       return `<span class="text-[11px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md whitespace-nowrap">Campeã</span>`;
     }
     if (sc.category === 'Campeã Equilibrada') {
-      return `<span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md whitespace-nowrap">Melhor Equilíbrio</span>`;
+      return `<span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md whitespace-nowrap">Equilibrada</span>`;
     }
     if (sIdx === 1 || sc.category === 'Campeã Alternativa') {
       return `<span class="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md whitespace-nowrap">2ª Melhor</span>`;
@@ -66,42 +119,40 @@
     if (sc.category === 'Outono / Páscoa') {
       return `<span class="text-[11px] font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded-md whitespace-nowrap">Outono / Páscoa</span>`;
     }
-    if (partitionKey === '10+10+10' || splitKey === '10+10+10') {
-      return `<span class="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">10+10+10</span>`;
-    }
-    if (partitionKey === '15+10+5') {
-      return `<span class="text-[11px] font-semibold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md whitespace-nowrap">15+10+5</span>`;
-    }
     return '';
   }
 
   /**
-   * Gera o bloco HTML de uma etapa individual (itinerário Boarding Pass limpo + calendário recolhido por padrão).
+   * Gera o bloco HTML de uma etapa individual:
+   * - Fórmula única e clara no cabeçalho (sem repetir contagens de dias)
+   * - Datas principais à esquerda + Mini-calendário compacto clicável sempre visível à direita
+   * - Feriados agrupados em texto limpo (sem mural de tags coloridas)
    */
   function buildPeriodHtml(sc, sIdx, p, pIdx, optimizer, state, miniCalendarRenderer) {
     const joinedHolidays = p.holidaysJoined || [...(p.holidaysBefore || []), ...(p.holidaysAfter || [])];
     const insideHolidays = p.holidaysInside || [];
 
-    const renderHolidayText = (h, isInside = false) => {
-      const isFacultativo = typeof isFacultativoHoliday === 'function'
-        ? isFacultativoHoliday(h)
-        : (h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo')));
-      const colorClass = isInside
-        ? 'text-slate-600 bg-slate-100'
-        : (isFacultativo
-          ? 'text-blue-900 bg-blue-50'
-          : 'text-amber-900 bg-amber-50');
-      const titleAttr = isInside ? ' title="Feriado dentro dos dias corridos da parcela"' : '';
-      return `<span class="${colorClass} px-2 py-0.5 rounded-md text-[11px] font-semibold"${titleAttr}>${escapeHtml(h.name)}</span>`;
+    const groupedJoined = groupHolidaysForDisplay(joinedHolidays);
+    const groupedInside = groupHolidaysForDisplay(insideHolidays);
+
+    const renderHolidayGroupList = (groups, isInside = false) => {
+      return groups.map(g => {
+        const suffix = g.count > 1 ? ` (${g.count}d)` : '';
+        const textClass = isInside
+          ? 'text-slate-600 font-medium'
+          : (g.isFacultativo ? 'text-blue-800 font-semibold' : 'text-amber-800 font-semibold');
+        const tooltip = g.details.join(' · ');
+        return `<span class="${textClass}" title="${escapeHtml(tooltip)}">${escapeHtml(g.label)}${suffix}</span>`;
+      }).join('<span class="text-slate-300 mx-1" aria-hidden="true">·</span>');
     };
 
-    const holidayTags = joinedHolidays.map(h => renderHolidayText(h, false)).join(' ');
-    const insideHolidayTags = insideHolidays.map(h => renderHolidayText(h, true)).join(' ');
+    const joinedTextHtml = renderHolidayGroupList(groupedJoined, false);
+    const insideTextHtml = renderHolidayGroupList(groupedInside, true);
 
     const sRef = typeof sIdx === 'string' ? `'${sIdx}'` : sIdx;
     const endStatusHtml = p.wastedEndDays === 0
       ? `<span class="text-emerald-700 font-semibold text-[11px] inline-flex items-center gap-1"><i data-lucide="check" class="w-3 h-3 text-emerald-600"></i><span>Termina em dia útil (${DAYS_NAME[p.endDate.getDay()]})</span></span>`
-      : `<span class="text-amber-800 font-semibold text-[11px] inline-flex items-center gap-1" title="O último dia oficial cai em sábado, domingo ou feriado — em divisões fixas da cota (ex.: 30d em 3 parcelas), isso pode ser inevitável para fechar o total de dias"><i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i><span>Termina em ${DAYS_NAME[p.endDate.getDay()]} (${p.wastedEndDays}d em repouso)</span></span>`;
+      : `<span class="text-amber-800 font-semibold text-[11px] inline-flex items-center gap-1" title="O último dia oficial cai em sábado, domingo ou feriado — em divisões fixas da cota, isso pode ser inevitável para fechar o total de dias"><i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i><span>Termina em ${DAYS_NAME[p.endDate.getDay()]} (${p.wastedEndDays}d em repouso)</span></span>`;
 
     let gapHtml = '';
     if (pIdx > 0) {
@@ -109,7 +160,7 @@
       const gapDays = Math.round((p.effectiveStart - prevP.returnDate) / (1000 * 60 * 60 * 24));
       const monthsVal = (gapDays / 30.4).toFixed(1);
       const monthsStr = monthsVal.endsWith('.0') ? `${parseInt(monthsVal, 10)} meses` : `${monthsVal} meses`;
-      const isAntiFadiga = state && state.distributeThroughoutYear;
+      const isSpaced = state && state.distributeThroughoutYear;
 
       gapHtml = `
         <div id="gapConnector_${sIdx}_${pIdx}" class="hidden flex items-center justify-center my-2 relative select-none">
@@ -119,7 +170,7 @@
           <div class="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-medium">
             <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
             <span>Intervalo de trabalho: <strong class="text-slate-900 font-mono tabular-nums">${gapDays} dias</strong> (~${monthsStr})</span>
-            ${isAntiFadiga ? '<span class="text-teal-700 font-bold">· Anti-Fadiga</span>' : ''}
+            ${isSpaced ? '<span class="text-teal-700 font-bold">· Espaçado</span>' : ''}
           </div>
         </div>
       `;
@@ -157,121 +208,111 @@
       const cb = p.compDaysBefore || 0;
       const ca = p.compDaysAfter !== undefined ? p.compDaysAfter : (p.compDaysApplied - cb);
       const dirLabel = cb > 0 && ca > 0 ? `${cb}d antes · ${ca}d após` : (cb > 0 ? 'antes' : 'após');
-      return `<span class="text-sky-800 font-semibold" title="Aplicação de ${p.compDaysApplied} dia(s) de banco de horas (${dirLabel})">+${p.compDaysApplied}d banco (${dirLabel})</span><span class="text-slate-300" aria-hidden="true">·</span>`;
+      return `<span class="text-slate-300" aria-hidden="true">·</span><span class="text-sky-800 font-semibold" title="Aplicação de ${p.compDaysApplied} dia(s) de banco de horas (${dirLabel})">+${p.compDaysApplied}d banco</span>`;
     })() : '';
 
     const stageStartReason = (() => {
-      if (p.effectiveStart.getTime() === p.startDate.getTime()) return 'Início de Férias';
+      if (p.effectiveStart.getTime() === p.startDate.getTime()) return 'Início das Férias';
       if (optimizer && typeof optimizer.isHoliday === 'function' && optimizer.isHoliday(p.effectiveStart)) return 'Emenda de Feriado';
-      if (optimizer && typeof optimizer.isWorkingDay === 'function' && !optimizer.isWorkingDay(p.effectiveStart)) return 'Repouso Semanal';
+      if (optimizer && typeof optimizer.isWorkingDay === 'function' && !optimizer.isWorkingDay(p.effectiveStart)) return 'Fim de Semana';
       return 'Banco de Horas';
     })();
 
-    const calendarHtml = typeof miniCalendarRenderer === 'function' ? miniCalendarRenderer(p, optimizer) : '';
+    const compactCalendarHtml = typeof miniCalendarRenderer === 'function'
+      ? miniCalendarRenderer(p, optimizer, { hideLegend: true, compact: true })
+      : '';
 
     return `
       ${gapHtml}
       <div id="stageContainer_${sIdx}_${pIdx}" class="${(sc.periods.length === 1 || pIdx === 0) ? '' : 'hidden'}">
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
 
-          <!-- HEADER LIMPO DA ETAPA -->
+          <!-- HEADER LIMPO DA ETAPA (FÓRMULA ÚNICA SEM REPETIÇÕES) -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
               <span class="w-6 h-6 rounded-md bg-slate-900 text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0">${String(pIdx + 1).padStart(2, '0')}</span>
               <span class="font-bold text-slate-900 text-sm">Etapa ${pIdx + 1}</span>
-              <span class="text-slate-300" aria-hidden="true">·</span>
-              <span class="text-xs font-mono font-semibold text-slate-600">${p.length} dias oficiais</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap text-xs font-mono tabular-nums">
-              ${compInline}
+              <span class="font-semibold text-slate-700">${p.length}d de férias</span>
+              <span class="text-slate-300" aria-hidden="true">→</span>
               <span class="font-bold text-emerald-700">${p.totalOff} dias livres</span>
-              <span class="text-slate-300" aria-hidden="true">·</span>
-              <span class="text-slate-600 font-semibold">+${p.totalOff - p.length}d extras</span>
-              ${typeof p.workingDaysSaved === 'number' ? `<span class="text-slate-300" aria-hidden="true">·</span><span class="text-sky-800 font-semibold" title="Dias úteis de expediente efetivamente folgados nesta etapa">${p.workingDaysSaved} úteis</span>` : ''}
+              ${typeof p.workingDaysSaved === 'number' ? `<span class="text-slate-300" aria-hidden="true">·</span><span class="text-slate-500 font-medium" title="Dias úteis de expediente efetivamente folgados nesta etapa">${p.workingDaysSaved} úteis</span>` : ''}
+              ${compInline}
             </div>
           </div>
 
-          <!-- ITINERÁRIO LINEAR 3 COLUNAS (ESTILO BILHETE DE PASSAGEM) -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-0 items-center py-0.5">
-            <!-- COLUNA 1: 1º DIA LIVRE REAL -->
-            <div class="space-y-0.5 pb-3 md:pb-0 md:pr-4">
-              <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-slate-500">
-                <span>1º DIA LIVRE REAL</span>
-                <span class="hidden md:flex items-center gap-1 text-slate-300" aria-hidden="true">
-                  <span class="w-4 border-t border-dashed border-slate-300"></span>
-                  <i data-lucide="plane" class="w-3 h-3 text-amber-500"></i>
-                  <span class="w-4 border-t border-dashed border-slate-300"></span>
-                </span>
+          <!-- CORPO DA ETAPA: DATAS À ESQUERDA + MINI-CALENDÁRIO CLICÁVEL SEMPRE VISÍVEL À DIREITA -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 space-y-3">
+              <!-- DATAS PRINCIPAIS EM 3 COLUNAS -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-0 items-start py-0.5">
+                <!-- COLUNA 1: 1º DIA LIVRE REAL -->
+                <div class="space-y-0.5 pb-3 sm:pb-0 sm:pr-3">
+                  <div class="text-[11px] font-semibold text-slate-500">1º DIA LIVRE REAL</div>
+                  <div class="text-base font-black font-mono tabular-nums text-slate-950">
+                    ${formatDate(p.effectiveStart)}
+                  </div>
+                  <div class="text-xs text-slate-500">
+                    ${DAYS_NAME[p.effectiveStart.getDay()]} · ${stageStartReason}
+                  </div>
+                </div>
+
+                <!-- COLUNA 2: FÉRIAS OFICIAIS -->
+                <div class="space-y-0.5 py-3 sm:py-0 border-t border-b border-dashed sm:border-t-0 sm:border-b-0 sm:border-l sm:border-r sm:border-solid border-slate-200 sm:px-4">
+                  <div class="text-[11px] font-semibold text-amber-800">FÉRIAS OFICIAIS</div>
+                  <div class="text-base font-black font-mono tabular-nums text-slate-950">
+                    ${formatDate(p.startDate)} a ${formatDate(p.endDate)}
+                  </div>
+                  <div>
+                    ${endStatusHtml}
+                  </div>
+                </div>
+
+                <!-- COLUNA 3: VOLTA AO TRABALHO -->
+                <div class="space-y-0.5 pt-3 sm:pt-0 sm:pl-4">
+                  <div class="text-[11px] font-semibold text-emerald-700">VOLTA AO TRABALHO</div>
+                  <div class="text-base font-black font-mono tabular-nums text-slate-950">
+                    ${formatDate(p.returnDate)}
+                  </div>
+                  <div class="text-xs text-emerald-700 font-medium">
+                    ${DAYS_NAME[p.returnDate.getDay()]} · 1º Dia de Expediente
+                  </div>
+                </div>
               </div>
-              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
-                ${formatDate(p.effectiveStart)}
-              </div>
-              <div class="text-xs text-slate-500">
-                ${DAYS_NAME[p.effectiveStart.getDay()]} · ${stageStartReason}
+
+              <!-- FERIADOS AGRUPADOS EM LINHA DISCRETA (SEM MURAL DE TAGS) -->
+              <div class="pt-2.5 border-t border-slate-100 text-xs leading-relaxed flex items-center gap-x-2 gap-y-1 flex-wrap">
+                ${groupedJoined.length > 0 ? `
+                  <span class="text-[11px] font-semibold text-slate-400">Emenda:</span>
+                  <span>${joinedTextHtml}</span>
+                ` : ''}
+                ${groupedInside.length > 0 ? `
+                  ${groupedJoined.length > 0 ? '<span class="text-slate-300" aria-hidden="true">|</span>' : ''}
+                  <span class="text-[11px] font-semibold text-slate-400" title="Feriados incluídos nos dias corridos oficiais desta etapa">No período:</span>
+                  <span>${insideTextHtml}</span>
+                ` : ''}
+                ${groupedJoined.length === 0 && groupedInside.length === 0 ? '<span class="text-[11px] text-slate-400">Sem feriados adicionais nesta etapa</span>' : ''}
               </div>
             </div>
 
-            <!-- COLUNA 2: FÉRIAS OFICIAIS -->
-            <div class="space-y-0.5 py-3 md:py-0 border-t border-b border-dashed md:border-t-0 md:border-b-0 md:border-l md:border-r md:border-solid border-slate-200 md:px-5">
-              <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-800">
-                <span>FÉRIAS OFICIAIS</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-300 hidden md:block"></i>
-              </div>
-              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
-                ${formatDate(p.startDate)} a ${formatDate(p.endDate)}
-              </div>
-              <div>
-                ${endStatusHtml}
-              </div>
-            </div>
-
-            <!-- COLUNA 3: VOLTA AO TRABALHO -->
-            <div class="space-y-0.5 pt-3 md:pt-0 md:pl-5">
-              <div class="text-[11px] font-semibold text-emerald-700">
-                VOLTA AO TRABALHO
-              </div>
-              <div class="text-base sm:text-lg font-black font-mono tabular-nums text-slate-950">
-                ${formatDate(p.returnDate)}
-              </div>
-              <div class="text-xs text-emerald-700 font-medium">
-                ${DAYS_NAME[p.returnDate.getDay()]} · 1º Dia de Expediente
-              </div>
-            </div>
-          </div>
-
-          <!-- RODAPÉ DA ETAPA: FERIADOS + ACESSO RÁPIDO AOS CALENDÁRIOS -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
-            <div class="flex items-center gap-1.5 flex-wrap text-xs">
-              ${joinedHolidays.length > 0 ? `
-                <span class="text-[11px] font-semibold text-slate-400 mr-0.5">Emenda:</span>
-                ${holidayTags}
-              ` : ''}
-              ${insideHolidays.length > 0 ? `
-                <span class="text-[11px] font-semibold text-slate-400 ${joinedHolidays.length > 0 ? 'ml-1.5' : ''} mr-0.5" title="Feriados incluídos nos dias corridos oficiais desta etapa">No período:</span>
-                ${insideHolidayTags}
-              ` : ''}
-              ${joinedHolidays.length === 0 && insideHolidays.length === 0 ? '<span class="text-[11px] text-slate-400">Sem feriados adicionais na etapa</span>' : ''}
-            </div>
-
-            <div class="flex items-center gap-1.5 self-start sm:self-auto shrink-0">
-              <button type="button"
+            <!-- MINI-CALENDÁRIO COMPACTO SEMPRE VISÍVEL (CLIQUE PARA AMPLIAR) -->
+            <div class="lg:col-span-4">
+              <div id="miniCalendar_${sIdx}_${pIdx}"
+                role="button"
+                tabindex="0"
                 onclick="event.stopPropagation(); window.OtimizaApp.openCalendarModal(${sRef}, ${pIdx})"
-                class="text-[11px] font-semibold text-slate-800 hover:text-slate-950 bg-slate-100 hover:bg-amber-100 border border-slate-200 hover:border-amber-300 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-                <i data-lucide="maximize-2" class="w-3 h-3 text-amber-600"></i>
-                <span>Ampliar calendários</span>
-              </button>
-              <button type="button"
-                onclick="event.stopPropagation(); window.OtimizaApp.toggleMiniCalendar(${sRef}, ${pIdx})"
-                class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap">
-                <i data-lucide="calendar" id="btnCalendarIcon_${sIdx}_${pIdx}" class="w-3 h-3 text-slate-500"></i>
-                <span id="btnCalendarText_${sIdx}_${pIdx}">Ver mês</span>
-              </button>
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();window.OtimizaApp.openCalendarModal(${sRef}, ${pIdx});}"
+                title="Clique para ampliar os calendários deste roteiro"
+                aria-label="Ampliar calendário da Etapa ${pIdx + 1}"
+                class="group rounded-xl bg-slate-50/80 border border-slate-200 hover:border-amber-400 hover:bg-amber-50/20 p-2 transition-all cursor-pointer">
+                ${compactCalendarHtml}
+                <div class="mt-1.5 pt-1 border-t border-slate-200/70 flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 group-hover:text-slate-900 transition-colors">
+                  <i data-lucide="maximize-2" class="w-3 h-3 text-amber-600"></i>
+                  <span>Clique no calendário para ampliar</span>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <!-- MINI-CALENDÁRIO INLINE (RECOLHIDO POR PADRÃO PARA NÃO POLUIR A TELA) -->
-          <div id="miniCalendar_${sIdx}_${pIdx}" class="hidden pt-3 border-t border-slate-100">
-            ${calendarHtml}
           </div>
 
           ${bottomNav}
@@ -338,7 +379,9 @@
   }
 
   /**
-   * Gera o HTML completo do card de cenário (Linha Única Limpa estilo Buscador de Passagens + Visão Expandida Organizada)
+   * Gera o HTML completo do card de cenário:
+   * - Linha única limpa exibindo Divisão (ex.: 16+4+10), datas oficiais enxutas e resultado final (sem contagens conflitantes)
+   * - Visão expandida sem repetir informações já mostradas no cabeçalho
    */
   function buildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden = false, variantsBarHtml = '', variantsCount = 0, isExpanded = false) {
     const isGuided = sIdx === 'guided' || Boolean(sc.isGuidedCustom);
@@ -349,17 +392,14 @@
       ? `<span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">SEU ROTEIRO</span>`
       : `<span class="w-6 h-6 rounded-md font-mono font-bold text-[11px] flex items-center justify-center shrink-0 ${(isChampion || sIdx === 0) ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">${String(sIdx + 1).padStart(2, '0')}</span>`;
 
-    // Trechos compactos em linha única (Mês + Datas Oficiais + Dias Livres da etapa)
+    const splitDisplay = (sc.split || []).join('+');
+
+    // Datas oficiais em linha única limpa (sem repetir totais por trecho que confundem a leitura)
     const flightLegsHtml = sc.periods.map((p, idx) => {
-      const m = MONTH_SHORT[p.startDate.getMonth()];
       const range = `${formatDate(p.startDate).slice(0, 5)}–${formatDate(p.endDate).slice(0, 5)}`;
       const isLast = idx === sc.periods.length - 1;
       return `
-        <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
-          <span class="font-bold text-slate-900">${m}</span>
-          <span class="font-mono tabular-nums font-medium text-slate-700">${range}</span>
-          <span class="font-mono tabular-nums text-[11px] text-slate-400">(${p.totalOff}d)</span>
-        </span>
+        <span class="font-mono tabular-nums font-medium text-slate-700 whitespace-nowrap">${range}</span>
         ${!isLast ? '<span class="text-slate-300 font-semibold select-none" aria-hidden="true">→</span>' : ''}
       `;
     }).join('');
@@ -368,23 +408,24 @@
       ? sc.workingDaysSaved
       : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
 
-    // Resumo estruturado para o cabeçalho interno da visão expandida
+    // Contexto enxuto no corpo expandido (somente dados complementares, sem repetir divisão ou total)
     const cleanThemeText = stripLeadingEmoji(theme && theme.text ? theme.text : '');
-    const expandedMetaParts = [
-      `<span class="font-mono font-bold text-slate-900">Divisão ${sc.split.join(' + ')} dias</span>`
-    ];
+    const expandedMetaParts = [];
     if (cleanThemeText) {
-      expandedMetaParts.push(`<span class="text-purple-900 font-semibold">${escapeHtml(cleanThemeText)}</span>`);
+      expandedMetaParts.push(`<span class="text-slate-800 font-semibold">${escapeHtml(cleanThemeText)}</span>`);
+    }
+    if (workSavedVal > 0) {
+      expandedMetaParts.push(`<span class="text-slate-600 font-mono tabular-nums">${workSavedVal} dias úteis sem expediente</span>`);
     }
     if (sc.totalWasted === 0) {
-      expandedMetaParts.push(`<span class="text-emerald-700 font-semibold">Desperdício zero</span>`);
+      expandedMetaParts.push(`<span class="text-emerald-700 font-semibold">Todas as etapas terminam em dia útil</span>`);
     }
     if (variantsCount > 0) {
       expandedMetaParts.push(`<span class="text-amber-700 font-semibold">+${variantsCount} ${variantsCount === 1 ? 'ajuste próximo' : 'ajustes próximos'}</span>`);
     }
 
     const categoryKey = (sc.category || '').toLowerCase();
-    const splitKey = (sc.split || []).join('+');
+    const splitKey = splitDisplay;
     const partitionKey = (sc.partition || []).join('+');
 
     const cardSurfaceClass = isRibbonActive
@@ -400,13 +441,14 @@
         data-sidx="${sIdx}"
         class="${cardSurfaceClass}">
 
-        <!-- LINHA ÚNICA DE RESULTADO (ESCANEÁVEL HORIZONTALMENTE EM 1 SEGUNDO) -->
+        <!-- LINHA ÚNICA DE RESULTADO (DIVISÃO + DATAS + GANHO TOTAL) -->
         <div onclick="window.OtimizaApp.toggleScenario(${sRef})" class="px-4 py-3 cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-3 select-none hover:bg-slate-50/70 transition-colors">
 
-          <!-- BLOCO ESQUERDO + CENTRO: POSIÇÃO, TAG E DATAS EM LINHA -->
+          <!-- ESQUERDA + CENTRO: POSIÇÃO, DIVISÃO, DESTAQUE E DATAS -->
           <div class="flex flex-wrap lg:flex-nowrap items-center gap-x-2.5 gap-y-1.5 flex-1 min-w-0">
             <div class="flex items-center gap-2 shrink-0">
               ${rankBadgeHtml}
+              <span class="font-mono font-bold text-xs text-slate-900 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md whitespace-nowrap" title="Divisão dos dias oficiais de férias">${splitDisplay}</span>
               ${badgesHtml}
             </div>
             <div class="flex items-center gap-x-1.5 gap-y-1 flex-wrap text-xs sm:text-[13px] leading-tight min-w-0">
@@ -414,17 +456,14 @@
             </div>
           </div>
 
-          <!-- BLOCO DIREITO: RESULTADO PRINCIPAL + AÇÕES COMPACTAS -->
+          <!-- DIREITA: TOTAL DE DIAS LIVRES + AÇÕES COMPACTAS -->
           <div class="flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 lg:pl-4 shrink-0">
-            <div class="flex items-baseline gap-2 flex-wrap lg:flex-nowrap">
-              <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
+            <div class="flex items-baseline gap-2 whitespace-nowrap">
+              <span class="inline-flex items-baseline gap-1">
                 <span class="text-lg sm:text-xl font-black font-mono tabular-nums text-slate-950 leading-none">${sc.totalOff}</span>
                 <span class="text-[11px] font-semibold text-slate-500">dias livres</span>
               </span>
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-mono tabular-nums whitespace-nowrap">
-                <span class="font-bold text-emerald-700">+${sc.extraGain}d ganho</span>
-                ${workSavedVal > 0 ? `<span class="text-slate-300" aria-hidden="true">·</span><span class="text-slate-500 font-medium" title="Dias úteis de expediente efetivamente folgados">${workSavedVal} úteis</span>` : ''}
-              </span>
+              <span class="text-[11px] font-mono tabular-nums font-bold text-emerald-700">+${sc.extraGain}d ganho</span>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
@@ -460,19 +499,13 @@
           </div>
         </div>
 
-        <!-- DETALHE EXPANDIDO (ESTRUTURA CLARA: RESUMO -> AJUSTES -> ETAPAS -> AÇÕES) -->
+        <!-- DETALHE EXPANDIDO (CONTEXTO COMPLEMENTAR -> AJUSTES -> ETAPAS COM MINI-CALENDÁRIO -> AÇÕES) -->
         <div id="scenarioBody_${sIdx}" class="${isExpanded ? '' : 'hidden'} border-t border-slate-200 p-4 sm:p-5 space-y-3.5 bg-slate-50/70">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80 text-xs">
-            <div class="flex items-center gap-2 flex-wrap">
+          ${expandedMetaParts.length > 0 ? `
+            <div class="flex items-center gap-2 flex-wrap pb-2.5 border-b border-slate-200/80 text-xs">
               ${expandedMetaParts.join('<span class="text-slate-300" aria-hidden="true">·</span>')}
             </div>
-            <div class="font-mono tabular-nums text-[11px] text-slate-600 shrink-0">
-              <span>${sc.vacationDays}d oficiais</span>
-              <span class="text-slate-300 mx-1" aria-hidden="true">→</span>
-              <strong class="text-emerald-700 font-bold">${sc.totalOff}d livres</strong>
-              ${workSavedVal > 0 ? `<span class="text-slate-300 mx-1" aria-hidden="true">·</span><span class="text-sky-800 font-semibold">${workSavedVal} úteis</span>` : ''}
-            </div>
-          </div>
+          ` : ''}
 
           ${variantsBarHtml}
           ${tabsHtml}
@@ -503,8 +536,8 @@
               <button type="button"
                 onclick="event.stopPropagation(); window.OtimizaApp.openBoardingPassModal(${sRef})"
                 class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                <i data-lucide="ticket" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>Emitir Bilhete</span>
+                <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Resumo / Imprimir</span>
               </button>
             </div>
           </div>
@@ -533,7 +566,7 @@
       `;
     });
 
-    const compText = sc.compensationDays > 0 ? `<p style="font-size: 11px; color: #0284c7; font-family: sans-serif; margin: 4px 0 0 0;">* Inclui ${sc.compensationDays} dia(s) de banco de horas/compensação alocados cirurgicamente.</p>` : '';
+    const compText = sc.compensationDays > 0 ? `<p style="font-size: 11px; color: #0284c7; font-family: sans-serif; margin: 4px 0 0 0;">* Inclui ${sc.compensationDays} dia(s) de banco de horas/compensação.</p>` : '';
 
     return `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a;">
@@ -749,7 +782,7 @@
 
         ${(distributeThroughoutYear || compensationDays > 0) ? `
           <div class="flex items-center gap-3 flex-wrap text-[11px] font-medium text-slate-500">
-            ${distributeThroughoutYear ? `<span class="text-teal-700 font-semibold">Anti-Fadiga ativo (≥ ${splitCount === 2 ? 75 : 60}d entre etapas)</span>` : ''}
+            ${distributeThroughoutYear ? `<span class="text-teal-700 font-semibold">Espaçamento ativo (≥ ${splitCount === 2 ? 75 : 60}d entre etapas)</span>` : ''}
             ${distributeThroughoutYear && compensationDays > 0 ? '<span class="text-slate-300" aria-hidden="true">·</span>' : ''}
             ${compensationDays > 0 ? `<span class="text-sky-800 font-semibold">+${compensationDays}d de Banco de Horas alocado ao concluir</span>` : ''}
           </div>
@@ -763,7 +796,7 @@
           ${headerCardHtml}
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-emerald-900 font-semibold">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-            <span>Plano validado sem sobreposições: <strong class="font-mono">${finalScenario.totalOff} dias livres</strong> (${finalScenario.workingDaysSaved} dias úteis folgados). Clique em "Trocar" acima para testar outra combinação.</span>
+            <span>Plano validado sem sobreposições: <strong class="font-mono">${finalScenario.totalOff} dias livres</strong> (${finalScenario.workingDaysSaved} dias úteis sem expediente). Clique em "Trocar" acima para testar outra combinação.</span>
           </div>
           ${finalScenarioCardHtml}
         </div>
@@ -828,7 +861,7 @@
           <i data-lucide="calendar-x" class="w-6 h-6 text-amber-600 mx-auto"></i>
           <div class="space-y-1">
             <h5 class="font-bold text-slate-900 text-sm">Nenhuma etapa compatível neste filtro</h5>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">Volte o filtro para "Melhores do Ano" ou ajuste o espaçamento/datas proibidas.</p>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Volte o filtro para "Melhores do Ano" ou ajuste o espaçamento e as datas bloqueadas.</p>
           </div>
           ${(monthFilter !== 'all' || durationFilter !== 'all') ? `
             <button type="button" onclick="window.OtimizaApp.setGuidedMonthFilter('all'); window.OtimizaApp.setGuidedDurationFilter('all')"
@@ -842,7 +875,6 @@
     } else {
       const rows = opts.map((opt, idx) => {
         const p = opt.period;
-        const stageGain = p.totalOff - p.length;
         const badgeClass = opt.isOptimalCeiling
           ? 'text-amber-800 bg-amber-100/90'
           : (opt.badge === 'Férias de Julho'
@@ -872,13 +904,11 @@
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badgeClass}">${opt.badge}</span>
               </div>
               <div class="flex items-center gap-2 flex-wrap text-xs text-slate-600">
-                <span class="font-mono tabular-nums font-bold text-slate-900">${formatDate(p.startDate)} a ${formatDate(p.endDate)} (${p.length}d)</span>
+                <span class="font-mono tabular-nums font-bold text-slate-900">${formatDate(p.startDate)} a ${formatDate(p.endDate)}</span>
                 <span class="text-slate-300" aria-hidden="true">·</span>
-                <span>Retorno <strong class="font-mono text-emerald-700">${formatDate(p.returnDate).slice(0, 5)} (${DAYS_NAME[p.returnDate.getDay()]})</strong></span>
+                <span class="font-mono tabular-nums text-emerald-700 font-semibold">${p.length}d férias → ${p.totalOff}d livres</span>
                 <span class="text-slate-300" aria-hidden="true">·</span>
-                <span class="font-mono tabular-nums text-emerald-700 font-semibold">${p.totalOff}d livres (+${stageGain}d)</span>
-                <span class="text-slate-300" aria-hidden="true">·</span>
-                <span class="font-mono tabular-nums text-slate-500">${p.workingDaysSaved} úteis</span>
+                <span>Volta <strong class="font-mono text-slate-800">${formatDate(p.returnDate).slice(0, 5)} (${DAYS_NAME[p.returnDate.getDay()]})</strong></span>
               </div>
               ${completionPreviewHtml}
             </div>

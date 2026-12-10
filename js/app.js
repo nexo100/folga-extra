@@ -498,7 +498,7 @@
     const container = document.getElementById('excludedPeriodsList');
     if (!container) return;
     if (state.excludedPeriods.length === 0) {
-      container.innerHTML = '<span class="text-xs text-slate-400 italic">Nenhum período a evitar cadastrado. O sistema buscará em todas as datas disponíveis.</span>';
+      container.innerHTML = '<span class="text-xs text-slate-400">Nenhum período bloqueado.</span>';
       return;
     }
 
@@ -512,9 +512,9 @@
     container.innerHTML = state.excludedPeriods.map(p => {
       const safeId = Number.isFinite(Number(p.id)) ? Number(p.id) : 0;
       return `
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200 text-xs font-bold shadow-sm">
-        <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
-        <span>${escapeHtml(formatDisplayDate(p.start))} até ${escapeHtml(formatDisplayDate(p.end))}</span>
+      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-900 border border-rose-200 text-xs font-semibold">
+        <i data-lucide="ban" class="w-3 h-3 text-rose-600"></i>
+        <span class="font-mono tabular-nums">${escapeHtml(formatDisplayDate(p.start))} a ${escapeHtml(formatDisplayDate(p.end))}</span>
         <button type="button" onclick="removeExcludedPeriod(${safeId})" class="text-rose-500 hover:text-rose-700 p-0.5 rounded cursor-pointer" title="Remover período">
           <i data-lucide="x" class="w-3 h-3"></i>
         </button>
@@ -739,11 +739,11 @@
     if (sec.classList.contains('hidden')) {
       sec.classList.remove('hidden');
       if (btn) btn.setAttribute('aria-expanded', 'true');
-      if (text) text.innerText = 'Esconder Feriados';
+      if (text) text.innerText = 'Ocultar feriados';
     } else {
       sec.classList.add('hidden');
       if (btn) btn.setAttribute('aria-expanded', 'false');
-      if (text) text.innerText = 'Ver / Customizar Feriados';
+      if (text) text.innerText = 'Ver ou editar feriados';
     }
   }
 
@@ -773,30 +773,31 @@
     }
 
     if (yearHolidays.length === 0) {
-      container.innerHTML = '<p class="text-xs text-slate-400 py-2">Nenhum feriado cadastrado para este período.</p>';
+      container.innerHTML = '<p class="text-xs text-slate-400 py-3 px-3">Nenhum feriado cadastrado para este período.</p>';
       return;
     }
 
     yearHolidays.forEach(({ h, originalIdx }) => {
       const row = document.createElement('div');
-      row.className = 'flex items-center justify-between py-1.5 px-3 rounded-xl hover:bg-slate-100 text-xs transition-colors bg-white border border-slate-100 shadow-sm';
+      row.className = 'flex items-center justify-between gap-2 py-2 px-3 hover:bg-slate-50 text-xs transition-colors';
 
-      let typeBadge = '';
+      let typeLabel = '';
       if (h.type === 'custom') {
-        typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-900 border border-sky-200">Personalizado</span>`;
+        typeLabel = `<span class="text-[11px] font-semibold text-sky-700 shrink-0">Personalizado</span>`;
       } else if (checkFacultativo(h)) {
-        typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-900 border border-blue-300">Ponto Facultativo</span>`;
+        typeLabel = `<span class="text-[11px] font-semibold text-blue-700 shrink-0">Facultativo</span>`;
       } else {
-        typeBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">Feriado</span>`;
+        typeLabel = `<span class="text-[11px] font-semibold text-amber-700 shrink-0">Feriado</span>`;
       }
 
       row.innerHTML = `
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-mono font-bold text-slate-800 text-[11px] tabular-nums">${formatDate(h.date)}</span>
+        <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+          <span class="font-mono font-bold text-slate-800 text-[11px] tabular-nums shrink-0">${formatDate(h.date)}</span>
           <span class="text-slate-700 font-medium">${escapeHtml(h.name)}</span>
-          ${typeBadge}
+          <span class="text-slate-300" aria-hidden="true">·</span>
+          ${typeLabel}
         </div>
-        <button type="button" onclick="removeHoliday(${originalIdx})" class="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer" title="Excluir feriado do cálculo">
+        <button type="button" onclick="removeHoliday(${originalIdx})" class="text-slate-400 hover:text-red-600 p-1 rounded-lg transition-colors cursor-pointer shrink-0" title="Excluir feriado do cálculo">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       `;
@@ -1262,7 +1263,7 @@
     if (typeof getScenarioStrategicTheme === 'function') {
       return getScenarioStrategicTheme(sc, sIdx, distribute);
     }
-    return { text: '✨ Alavancagem Otimizada', style: 'bg-purple-100 text-purple-950 border border-purple-300' };
+    return { text: 'Férias bem distribuídas', style: 'bg-purple-100 text-purple-950 border border-purple-300' };
   }
 
   // ====================================================
@@ -1406,10 +1407,10 @@
       : best.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
     badge.innerHTML = `
       <div class="flex items-center gap-1.5 flex-wrap text-xs text-slate-600">
-        <span>Melhor marca: <strong class="font-mono tabular-nums text-emerald-700 font-bold">${best.totalOff} dias livres</strong> (${best.split.join('+')}${workVal > 0 ? ` · ${workVal} úteis` : ''})</span>
-        ${state.distributeThroughoutYear ? '<span class="text-slate-300" aria-hidden="true">·</span><span class="text-teal-700 font-semibold">Anti-Fadiga ativo</span>' : ''}
+        <span>Melhor opção: <strong class="font-mono tabular-nums text-emerald-700 font-bold">${best.totalOff} dias livres</strong> (${best.split.join('+')}${workVal > 0 ? ` · ${workVal} úteis` : ''})</span>
+        ${state.distributeThroughoutYear ? '<span class="text-slate-300" aria-hidden="true">·</span><span class="text-teal-700 font-semibold">Espaçamento ativo</span>' : ''}
         <span class="text-slate-300 hidden sm:inline" aria-hidden="true">·</span>
-        <span class="text-slate-400 hidden sm:inline">Clique em qualquer opção para abrir etapas e calendários</span>
+        <span class="text-slate-400 hidden sm:inline">Clique em qualquer linha para ver detalhes e calendários</span>
       </div>
     `;
   }
@@ -1563,10 +1564,10 @@
 
     if (rawScenarios.length === 0) {
       scenariosContainer.innerHTML = `
-        <div class="bg-amber-50 border border-amber-200 p-8 rounded-3xl text-center space-y-2">
-          <i data-lucide="alert-triangle" class="w-8 h-8 text-amber-500 mx-auto"></i>
+        <div class="bg-amber-50 border border-amber-200 p-8 rounded-2xl text-center space-y-2">
+          <i data-lucide="alert-triangle" class="w-7 h-7 text-amber-500 mx-auto"></i>
           <h4 class="font-extrabold text-amber-900 text-sm">Nenhuma combinação encontrada</h4>
-          <p class="text-xs text-amber-700">Verifique os dias solicitados ou desmarque a opção anti-fadiga para expandir as alternativas.</p>
+          <p class="text-xs text-amber-700">Verifique a quantidade de dias, as datas bloqueadas ou desmarque a opção de espaçar férias ao longo do ano.</p>
         </div>
       `;
       if (ribbonContainer) ribbonContainer.innerHTML = '';
@@ -2265,7 +2266,7 @@
     const contentEl = typeof document !== 'undefined' ? document.getElementById('boardingPassContent') : null;
     if (!contentEl) return;
 
-    // Trechos do itinerário
+    // Etapas do planejamento (visual limpo e consistente com o modal de calendários)
     const legsHtml = sc.periods.map((p, idx) => {
       const returnDow = DAYS_NAME[p.returnDate.getDay()];
       let gapHtml = '';
@@ -2273,108 +2274,82 @@
         const prevP = sc.periods[idx - 1];
         const gapDays = Math.round((p.effectiveStart - prevP.returnDate) / (1000 * 60 * 60 * 24));
         const monthsVal = (gapDays / 30.4).toFixed(1);
+        const monthsStr = monthsVal.endsWith('.0') ? `${parseInt(monthsVal, 10)} meses` : `${monthsVal} meses`;
         gapHtml = `
-          <div class="my-3 py-1.5 px-3 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-between text-[11px] text-slate-600">
-            <span class="flex items-center gap-1.5 font-bold"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i> Intervalo de Trabalho em Salvador:</span>
-            <span class="font-mono font-black text-slate-900">${gapDays} dias (~${monthsVal}m de recarga)</span>
+          <div class="my-2.5 py-1.5 px-3 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5 font-medium"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> Intervalo de trabalho</span>
+            <span class="font-mono font-bold text-slate-900 tabular-nums">${gapDays} dias (~${monthsStr})</span>
           </div>
         `;
       }
 
       return `
         ${gapHtml}
-        <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-2">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono font-black text-[10px] uppercase">
-              <i data-lucide="plane" class="w-3 h-3 text-amber-400"></i> Trecho ${idx + 1} • ${p.length} Dias Oficiais
-            </span>
-            <span class="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-              ${p.totalOff} dias de descanso
+        <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-slate-900 text-white font-mono font-bold text-[10px] flex items-center justify-center">${String(idx + 1).padStart(2, '0')}</span>
+              <span class="text-xs font-bold text-slate-900">Etapa ${idx + 1}</span>
+            </div>
+            <span class="text-xs font-mono tabular-nums font-bold text-emerald-700">
+              ${p.length}d de férias → ${p.totalOff} dias livres
             </span>
           </div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <div>
-              <span class="text-[10px] uppercase font-bold text-slate-400 block">Embarque (Início Oficial):</span>
-              <span class="font-mono font-black text-slate-900">${formatDate(p.startDate)}</span>
+              <span class="text-[10px] uppercase font-semibold text-slate-400 block">Início das férias</span>
+              <span class="font-mono font-bold text-slate-900 tabular-nums">${formatDate(p.startDate)}</span>
             </div>
             <div>
-              <span class="text-[10px] uppercase font-bold text-slate-400 block">Desembarque (Último Dia):</span>
-              <span class="font-mono font-black text-slate-900">${formatDate(p.endDate)}</span>
+              <span class="text-[10px] uppercase font-semibold text-slate-400 block">Último dia</span>
+              <span class="font-mono font-bold text-slate-900 tabular-nums">${formatDate(p.endDate)}</span>
             </div>
-          </div>
-          <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-[11px] text-slate-600 font-medium">Volta ao trabalho:</span>
-            <span class="font-mono font-black text-emerald-800">${formatDate(p.returnDate)} (${returnDow})</span>
+            <div>
+              <span class="text-[10px] uppercase font-semibold text-emerald-700 block">Volta ao trabalho</span>
+              <span class="font-mono font-bold text-emerald-800 tabular-nums">${formatDate(p.returnDate)} (${returnDow})</span>
+            </div>
           </div>
         </div>
       `;
     }).join('');
 
+    const workSavedVal = typeof sc.workingDaysSaved === 'number'
+      ? sc.workingDaysSaved
+      : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
+
     contentEl.innerHTML = `
-      <!-- CARTÃO PRINCIPAL ESTILO PASSAGEM AÉREA -->
-      <div class="bg-gradient-to-br from-amber-500/10 via-white to-sky-500/10 rounded-2xl border-2 border-amber-300/80 p-4 sm:p-5 space-y-4">
-        
-        <!-- CABEÇALHO DO TICKET -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-dashed border-amber-300 pb-4">
+      <div class="space-y-4">
+        <!-- CABEÇALHO DO RESUMO -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 p-4">
           <div>
-            <span class="text-[10px] font-black uppercase tracking-wider text-amber-800 block">Servidor Público Federal • UFBA</span>
-            <div class="text-lg font-black text-slate-950 flex items-center gap-2">
-              <span>SALVADOR (SSA)</span>
-              <i data-lucide="arrow-right" class="w-4 h-4 text-amber-600"></i>
-              <span class="text-emerald-700">FÉRIAS MERECIDAS</span>
+            <span class="text-[11px] font-semibold text-slate-500 block">Planejamento de Férias • UFBA</span>
+            <h4 class="text-base font-black text-slate-950 mt-0.5">
+              ${isGuidedPass ? 'Seu Roteiro Personalizado' : `Opção ${String(sIdx + 1).padStart(2, '0')}`} · Divisão ${sc.split.join('+')} dias
+            </h4>
+            <p class="text-xs text-slate-500 mt-0.5">Período: ${getActivePeriodLabel()}</p>
+          </div>
+          <div class="flex items-center gap-4 text-left sm:text-right border-t sm:border-t-0 pt-2.5 sm:pt-0 border-slate-100 shrink-0">
+            <div>
+              <span class="text-[10px] uppercase font-semibold text-slate-400 block">Dias livres</span>
+              <span class="text-xl font-black font-mono text-emerald-700 tabular-nums">${sc.totalOff}d</span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">UFBA • Exercício ${getActivePeriodLabel()}</p>
-          </div>
-          <div class="text-left sm:text-right shrink-0">
-            <span class="text-[10px] font-bold text-slate-400 uppercase block">${isGuidedPass ? 'Roteiro Guiado' : 'Opção Escolhida'}</span>
-            <span class="text-2xl font-black font-mono text-slate-950">${isGuidedPass ? 'ETAPAS' : '#' + String(sIdx + 1).padStart(2, '0')}</span>
-            <span class="text-xs font-extrabold text-amber-700 block">${sc.split.join(' + ')} dias</span>
-          </div>
-        </div>
-
-        <!-- PLACAR DE DESCANSO REAL -->
-        <div class="grid grid-cols-3 gap-2 py-2 px-3 rounded-xl bg-white/80 border border-amber-200 text-center">
-          <div>
-            <span class="text-[10px] uppercase font-bold text-slate-500 block">Cota Gasta</span>
-            <span class="text-base sm:text-lg font-black font-mono text-slate-900 tabular-nums">${sc.vacationDays}d</span>
-          </div>
-          <div class="border-x border-slate-200">
-            <span class="text-[10px] uppercase font-bold text-emerald-800 block">Descanso Real</span>
-            <span class="text-base sm:text-lg font-black font-mono text-emerald-700 tabular-nums">${sc.totalOff}d livres</span>
-          </div>
-          <div>
-            <span class="text-[10px] uppercase font-bold text-amber-800 block">Ganho Extra</span>
-            <span class="text-base sm:text-lg font-black font-mono text-amber-700 tabular-nums">+${sc.extraGain}d</span>
+            <div class="border-l border-slate-200 pl-4">
+              <span class="text-[10px] uppercase font-semibold text-slate-400 block">Ganho extra</span>
+              <span class="text-xl font-black font-mono text-slate-950 tabular-nums">+${sc.extraGain}d</span>
+            </div>
+            ${workSavedVal > 0 ? `
+              <div class="border-l border-slate-200 pl-4">
+                <span class="text-[10px] uppercase font-semibold text-slate-400 block">Dias úteis</span>
+                <span class="text-xl font-black font-mono text-slate-800 tabular-nums">${workSavedVal}d</span>
+              </div>
+            ` : ''}
           </div>
         </div>
 
-        <!-- TRECHOS DO ITINERÁRIO -->
+        <!-- ETAPAS DO ROTEIRO -->
         <div class="space-y-2">
-          <h4 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-600"></i> Itinerário de Trechos das Férias
-          </h4>
           ${legsHtml}
         </div>
-
-        <!-- CÓDIGO DE BARRAS ESTILIZADO -->
-        <div class="pt-3 border-t-2 border-dashed border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left select-none">
-          <div class="space-y-1">
-            <div class="flex items-center justify-center sm:justify-start gap-1 font-mono text-[9px] tracking-widest text-slate-400">
-              <span>OTIMIZA-FERIAS</span>•<span>UFBA</span>•<span>${isGuidedPass ? 'GUIADO' : 'OPC-' + (sIdx + 1)}</span>
-            </div>
-            <!-- BARRAS DO CÓDIGO DE BARRAS EM CSS -->
-            <div class="h-6 flex items-center justify-center sm:justify-start gap-0.5 opacity-70">
-              <span class="w-1 h-full bg-slate-900"></span><span class="w-0.5 h-full bg-slate-900"></span><span class="w-2 h-full bg-slate-900"></span><span class="w-1 h-full bg-slate-900"></span><span class="w-0.5 h-full bg-slate-900"></span><span class="w-1.5 h-full bg-slate-900"></span><span class="w-0.5 h-full bg-slate-900"></span><span class="w-2 h-full bg-slate-900"></span><span class="w-1 h-full bg-slate-900"></span><span class="w-0.5 h-full bg-slate-900"></span><span class="w-1.5 h-full bg-slate-900"></span><span class="w-2 h-full bg-slate-900"></span><span class="w-0.5 h-full bg-slate-900"></span><span class="w-1 h-full bg-slate-900"></span>
-            </div>
-          </div>
-          <div class="text-[10px] text-slate-500 font-medium">
-            <span class="text-emerald-700 font-bold block flex items-center justify-center sm:justify-end gap-1">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Planejamento Validado
-            </span>
-            <span>Exercício ${getActivePeriodLabel()}</span>
-          </div>
-        </div>
-
       </div>
     `;
 
@@ -2439,7 +2414,7 @@
     });
 
     if (sc.compensationDays > 0) {
-      msg += `\n⏰ Inclui ${sc.compensationDays} dia(s) de banco de horas alocados cirurgicamente.\n`;
+      msg += `\n⏰ Inclui ${sc.compensationDays} dia(s) de banco de horas.\n`;
     }
 
     msg += `\n⚖️ Calculado pelo Otimiza Férias (UFBA / Lei 8.112/90).\n`;
@@ -2634,6 +2609,56 @@
     if (window.lucide && dock) window.lucide.createIcons({ root: dock });
   }
 
+  function normalizeHolidayShortLabel(rawName) {
+    const clean = String(rawName || '')
+      .replace(/\s*\([^)]*MGI[^)]*\)/gi, '')
+      .replace(/\bMGI\b/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    const lower = clean.toLowerCase();
+    if (!clean) return 'Feriado';
+    if (lower.includes('carnaval') || lower.includes('cinzas')) return 'Carnaval';
+    if (lower.includes('recesso')) return 'Recesso de Fim de Ano';
+    if (lower.includes('véspera de natal') || lower.includes('vespera de natal')) return 'Véspera de Natal';
+    if (lower.includes('véspera de ano') || lower.includes('vespera de ano')) return 'Véspera de Ano Novo';
+    if (lower.includes('ponte')) return 'Ponte de Feriado';
+    if (lower.includes('são joão') || lower.includes('sao joao')) return 'São João';
+    if (lower.includes('independência da bahia') || lower.includes('2 de julho')) return '2 de Julho';
+    if (lower.includes('consciência negra') || lower.includes('consciencia negra')) return 'Consciência Negra';
+    if (lower.includes('corpus christi')) return 'Corpus Christi';
+    if (lower.includes('sexta-feira santa') || lower.includes('paixão') || lower.includes('páscoa') || lower.includes('pascoa')) return 'Semana Santa';
+    if (lower.includes('servidor público') || lower.includes('servidor publico')) return 'Dia do Servidor';
+    if (lower.includes('nossa senhora da conceição') || lower.includes('conceicao da praia')) return 'Conceição da Praia';
+    if (lower.includes('nossa senhora aparecida')) return 'N. Sra. Aparecida';
+    if (lower.includes('proclamação da república')) return 'Proclamação da República';
+    if (lower.includes('independência do brasil')) return '7 de Setembro';
+    if (lower.includes('dia do trabalhador') || lower.includes('dia do trabalho')) return 'Dia do Trabalho';
+    if (lower.includes('confraternização universal')) return 'Ano Novo';
+    return clean;
+  }
+
+  function summarizeHolidaysClean(list) {
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const seenDates = new Set();
+    const groups = [];
+    const byLabel = new Map();
+    list.forEach(h => {
+      if (!h) return;
+      const iso = h.date ? formatISODate(parseDate(h.date) || new Date(h.date)) : `${h.name}`;
+      if (seenDates.has(iso)) return;
+      seenDates.add(iso);
+      const label = normalizeHolidayShortLabel(h.name);
+      if (byLabel.has(label)) {
+        byLabel.get(label).count += 1;
+      } else {
+        const entry = { label, count: 1 };
+        byLabel.set(label, entry);
+        groups.push(entry);
+      }
+    });
+    return groups;
+  }
+
   function renderComparatorDrawer() {
     if (!state.comparedScenarios || state.comparedScenarios.length === 0) {
       if (typeof document !== 'undefined') {
@@ -2641,11 +2666,11 @@
         if (contentEl) {
           contentEl.innerHTML = `
             <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center">
-                <i data-lucide="columns-2" class="w-6 h-6"></i>
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center">
+                <i data-lucide="columns-2" class="w-5 h-5"></i>
               </div>
-              <h4 class="font-extrabold text-slate-900 text-sm">Nenhum cenário selecionado</h4>
-              <p class="text-xs text-slate-500 max-w-sm mx-auto">Selecione até 3 opções clicando em "+ Comparar" nos cards para analisar lado a lado.</p>
+              <h4 class="font-extrabold text-slate-900 text-sm">Nenhum roteiro selecionado</h4>
+              <p class="text-xs text-slate-500 max-w-sm mx-auto">Clique em "+ Comparar" em até 3 opções da lista para analisar lado a lado.</p>
             </div>
           `;
           if (window.lucide && contentEl) window.lucide.createIcons({ root: contentEl });
@@ -2662,237 +2687,230 @@
 
     const maxOff = Math.max(...comparedList.map(item => item.sc.totalOff));
     const minOff = Math.min(...comparedList.map(item => item.sc.totalOff));
+    const maxWork = Math.max(...comparedList.map(item => (
+      typeof item.sc.workingDaysSaved === 'number'
+        ? item.sc.workingDaysSaved
+        : item.sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0)
+    )));
     const champions = comparedList.filter(item => item.sc.totalOff === maxOff);
     const delta = maxOff - minOff;
 
-    let comparativeDeltaText = '';
+    let summaryText = '';
     if (comparedList.length === 1) {
-      comparativeDeltaText = `A <strong>Opção ${String(champions[0].idx + 1).padStart(2, '0')} (${champions[0].sc.split.join('+')}d)</strong> entrega <strong>${champions[0].sc.totalOff} dias livres</strong> com ganho de <strong>+${champions[0].sc.extraGain}d</strong>. Selecione mais opções na lista para comparar lado a lado.`;
+      summaryText = `A <strong>Opção ${String(champions[0].idx + 1).padStart(2, '0')} (${champions[0].sc.split.join('+')})</strong> entrega <strong>${champions[0].sc.totalOff} dias livres</strong> (+${champions[0].sc.extraGain}d extras). Selecione mais 1 ou 2 opções para comparar lado a lado.`;
     } else if (delta > 0) {
-      const champNames = champions.map(c => `Opção ${String(c.idx + 1).padStart(2, '0')} (${c.sc.split.join('+')}d)`).join(', ');
-      comparativeDeltaText = `A <strong>${champNames}</strong> lidera a comparação com <strong>+${delta} dias livres adicionais</strong> (${maxOff}d vs ${minOff}d) e ganho total de <strong>+${champions[0].sc.extraGain}d</strong> sobre a cota oficial.`;
+      const champNames = champions.map(c => `Opção ${String(c.idx + 1).padStart(2, '0')} (${c.sc.split.join('+')})`).join(', ');
+      summaryText = `A <strong>${champNames}</strong> lidera com <strong>+${delta} ${delta === 1 ? 'dia livre a mais' : 'dias livres a mais'}</strong> (${maxOff}d vs ${minOff}d).`;
     } else {
-      comparativeDeltaText = `As opções selecionadas empatam em <strong>${maxOff} dias livres</strong>, variando na divisão das parcelas e na distribuição ao longo do ano.`;
+      summaryText = `As opções selecionadas empatam em <strong>${maxOff} dias livres</strong> — compare abaixo os meses, feriados e intervalos para escolher a que melhor combina com sua agenda.`;
     }
 
-    const gridColsClass = comparedList.length === 1
-      ? 'grid grid-cols-1 max-w-lg mx-auto gap-5'
-      : (comparedList.length === 2
-          ? 'grid grid-cols-1 md:grid-cols-2 gap-5'
-          : 'grid grid-cols-1 lg:grid-cols-3 gap-5');
-
-    const scenarioColsHtml = comparedList.map(({ idx: sIdx, sc }) => {
-      const isTopRanked = sc.totalOff === maxOff;
+    // Pré-processa dados essenciais por opção
+    const enriched = comparedList.map(({ idx: sIdx, sc }) => {
       const workSavedVal = typeof sc.workingDaysSaved === 'number'
         ? sc.workingDaysSaved
         : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
 
-      // Contagem de feriados e pontes oficiais emendados no cenário (deduplicados por data ISO)
-      const holidaysInScenario = [];
-      const seenHolidayIso = new Set();
+      const allHols = [];
       sc.periods.forEach(p => {
-        const hList = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
-        hList.forEach(h => {
-          if (h && h.date) {
-            const iso = formatISODate(parseDate(h.date) || new Date(h.date));
-            if (!seenHolidayIso.has(iso)) {
-              seenHolidayIso.add(iso);
-              holidaysInScenario.push(h);
-            }
-          }
-        });
+        allHols.push(...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || []));
       });
-      const totalHolidaysCount = holidaysInScenario.length;
+      const holidayGroups = summarizeHolidaysClean(allHols);
 
-      // Intervalos de dias de trabalho entre as etapas
-      let intervalsHtml = '';
-      if (sc.periods.length > 1) {
-        const intervalItems = [];
-        for (let pIdx = 1; pIdx < sc.periods.length; pIdx++) {
-          const prevP = sc.periods[pIdx - 1];
-          const currP = sc.periods[pIdx];
-          const gapDays = Math.round((currP.effectiveStart - prevP.returnDate) / (1000 * 60 * 60 * 24));
-          const monthsVal = (gapDays / 30.4).toFixed(1);
-          const monthsStr = monthsVal.endsWith('.0') ? `${parseInt(monthsVal)} meses` : `${monthsVal} meses`;
-          const isAntiFatigue = gapDays >= 60;
-
-          intervalItems.push(`
-            <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-              <span class="text-slate-500 font-medium">Etapa ${pIdx} → ${pIdx + 1}</span>
-              <div class="flex items-center gap-1.5">
-                <strong class="font-mono text-slate-900">${gapDays}d</strong>
-                <span class="text-[10px] text-slate-500">(~${monthsStr})</span>
-                ${isAntiFatigue ? '<span class="text-teal-700 text-[10px] font-bold" title="Espaçamento ≥ 60 dias">· Anti-fadiga</span>' : ''}
-              </div>
-            </div>
-          `);
-        }
-        intervalsHtml = `
-          <div class="space-y-1.5 pt-3 border-t border-slate-100">
-            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-              <span>Intervalos entre etapas</span>
-              <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-            </div>
-            <div class="space-y-1">
-              ${intervalItems.join('')}
-            </div>
-          </div>
-        `;
-      } else {
-        intervalsHtml = `
-          <div class="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-1.5">
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span>Período único contínuo de ${sc.vacationDays} dias</span>
-          </div>
-        `;
+      const gaps = [];
+      for (let i = 1; i < sc.periods.length; i++) {
+        const gapDays = Math.round((sc.periods[i].effectiveStart - sc.periods[i - 1].returnDate) / (1000 * 60 * 60 * 24));
+        gaps.push(`${gapDays}d`);
       }
 
-      // Itinerário limpo das etapas
-      let stagesHtml = '';
-      sc.periods.forEach((p, pIdx) => {
-        const pJoinedHolidays = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
-        const pHolidayTags = pJoinedHolidays.map(h => {
-          const colorClass = checkFacultativo(h) ? 'bg-blue-50 text-blue-900' : 'bg-amber-50 text-amber-900';
-          return `<span class="${colorClass} px-1.5 py-0.5 rounded text-[10px] font-semibold">${escapeHtml(h.name)}</span>`;
-        }).join(' ');
+      return {
+        sIdx,
+        sc,
+        isTop: sc.totalOff === maxOff,
+        isTopWork: workSavedVal === maxWork,
+        diffFromBest: sc.totalOff - maxOff,
+        workSavedVal,
+        holidayGroups,
+        gapsText: gaps.length > 0 ? gaps.join(' · ') : 'Período único'
+      };
+    });
 
-        stagesHtml += `
-          <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-mono font-bold text-slate-900">
-                Etapa ${pIdx + 1} · ${p.length}d
-              </span>
-              <div class="flex items-center gap-1.5">
-                ${p.compDaysApplied > 0 ? `<span class="font-mono font-semibold text-sky-800 text-[10px]">+${p.compDaysApplied}d banco</span>` : ''}
-                <span class="font-mono font-bold text-emerald-700 text-xs">
-                  ${p.totalOff}d livres
-                </span>
-              </div>
+    // 1. MATRIZ COMPARATIVA RESPONSIVA (SOMENTE OS CRITÉRIOS QUE IMPORTAM PARA DECIDIR)
+    const headerColsHtml = enriched.map(item => `
+      <th scope="col" class="px-3.5 py-3 text-left align-top border-l border-slate-100 min-w-[155px] ${item.isTop ? 'bg-amber-50/40' : 'bg-white'}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono font-bold text-xs text-slate-900">Opção ${String(item.sIdx + 1).padStart(2, '0')}</span>
+              ${item.isTop && enriched.length > 1 ? '<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">Melhor</span>' : ''}
             </div>
+            <span class="font-mono text-xs font-semibold text-slate-500 block mt-0.5">${item.sc.split.join('+')} dias</span>
+          </div>
+          <button type="button"
+            onclick="event.stopPropagation(); window.OtimizaApp.toggleCompareScenario(${item.sIdx})"
+            title="Remover da comparação"
+            aria-label="Remover Opção ${item.sIdx + 1} da comparação"
+            class="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </th>
+    `).join('');
 
-            <div class="space-y-1 text-xs">
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Férias oficiais</span>
-                <strong class="font-mono text-slate-900">${formatDate(p.startDate)} a ${formatDate(p.endDate)}</strong>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>1º dia livre</span>
-                <strong class="font-mono text-slate-800">${formatDate(p.effectiveStart)} (${DAYS_NAME[p.effectiveStart.getDay()]})</strong>
-              </div>
-              <div class="flex items-center justify-between text-emerald-800 font-medium">
-                <span>Volta ao trabalho</span>
-                <strong class="font-mono text-emerald-900">${formatDate(p.returnDate)} (${DAYS_NAME[p.returnDate.getDay()]})</strong>
-              </div>
+    const totalOffRowHtml = enriched.map(item => `
+      <td class="px-3.5 py-2.5 border-l border-slate-100 font-mono tabular-nums ${item.isTop ? 'bg-amber-50/20' : ''}">
+        <span class="text-base font-black ${item.isTop ? 'text-emerald-700' : 'text-slate-900'}">${item.sc.totalOff} dias</span>
+        ${item.diffFromBest < 0 ? `<span class="text-[11px] text-slate-400 font-semibold ml-1">(${item.diffFromBest}d)</span>` : ''}
+      </td>
+    `).join('');
+
+    const extraGainRowHtml = enriched.map(item => `
+      <td class="px-3.5 py-2.5 border-l border-slate-100 font-mono tabular-nums text-xs font-bold text-emerald-700 ${item.isTop ? 'bg-amber-50/20' : ''}">
+        +${item.sc.extraGain} dias
+      </td>
+    `).join('');
+
+    const workDaysRowHtml = enriched.map(item => `
+      <td class="px-3.5 py-2.5 border-l border-slate-100 font-mono tabular-nums text-xs ${item.isTopWork ? 'font-bold text-slate-950' : 'font-medium text-slate-700'} ${item.isTop ? 'bg-amber-50/20' : ''}">
+        ${item.workSavedVal} dias úteis
+      </td>
+    `).join('');
+
+    const holidaysRowHtml = enriched.map(item => {
+      const text = item.holidayGroups.length > 0
+        ? item.holidayGroups.map(g => escapeHtml(g.label)).join(', ')
+        : 'Sem feriados emendados';
+      return `
+        <td class="px-3.5 py-2.5 border-l border-slate-100 text-xs text-slate-700 leading-relaxed align-top ${item.isTop ? 'bg-amber-50/20' : ''}">
+          ${text}
+        </td>
+      `;
+    }).join('');
+
+    const intervalsRowHtml = enriched.map(item => `
+      <td class="px-3.5 py-2.5 border-l border-slate-100 font-mono tabular-nums text-xs text-slate-700 ${item.isTop ? 'bg-amber-50/20' : ''}">
+        ${item.gapsText}
+      </td>
+    `).join('');
+
+    const endRowHtml = enriched.map(item => `
+      <td class="px-3.5 py-2.5 border-l border-slate-100 text-xs ${item.isTop ? 'bg-amber-50/20' : ''}">
+        ${item.sc.totalWasted === 0
+          ? '<span class="text-emerald-700 font-semibold inline-flex items-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Todos em dia útil</span>'
+          : `<span class="text-amber-800 font-semibold inline-flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i> ${item.sc.totalWasted}d em repouso</span>`
+        }
+      </td>
+    `).join('');
+
+    // 2. CRONOGRAMA ALINHADO POR OPÇÃO (COM FERIADOS EM TEXTO SIMPLES E ATALHO DE CALENDÁRIOS)
+    const scheduleGridClass = enriched.length === 1
+      ? 'grid grid-cols-1 gap-4'
+      : (enriched.length === 2
+        ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+        : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4');
+
+    const scheduleCardsHtml = enriched.map(item => {
+      const stagesListHtml = item.sc.periods.map((p, pIdx) => {
+        const pHols = summarizeHolidaysClean([...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])]);
+        const pHolsText = pHols.length > 0
+          ? pHols.map(g => `${escapeHtml(g.label)}${g.count > 1 ? ` (${g.count}d)` : ''}`).join(' · ')
+          : '';
+
+        return `
+          <div class="py-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-900">Etapa ${pIdx + 1} · <span class="font-mono text-slate-600">${p.length}d</span></span>
+              <span class="font-mono tabular-nums font-bold text-emerald-700">${p.totalOff}d livres</span>
             </div>
-
-            <div class="pt-1 text-[10px]">
-              ${p.wastedEndDays === 0
-                ? '<span class="text-emerald-700 font-semibold flex items-center gap-1"><i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> Termina em dia útil</span>'
-                : '<span class="text-amber-800 font-semibold flex items-center gap-1"><i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i> Termina em repouso (' + p.wastedEndDays + 'd)</span>'
-              }
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-700 flex-wrap">
+              <span class="font-mono tabular-nums font-semibold text-slate-900">${formatDate(p.startDate).slice(0, 5)} a ${formatDate(p.endDate).slice(0, 5)}</span>
+              <span class="text-[11px] text-slate-500">Volta <strong class="font-mono text-slate-800">${formatDate(p.returnDate).slice(0, 5)} (${DAYS_NAME[p.returnDate.getDay()]})</strong></span>
             </div>
-
-            ${pJoinedHolidays.length > 0 ? `
-              <div class="pt-1.5 border-t border-slate-200/70 flex items-center gap-1 flex-wrap">
-                <span class="text-[10px] font-semibold text-slate-400">Feriados:</span>
-                ${pHolidayTags}
-              </div>
-            ` : ''}
+            ${pHolsText ? `<p class="text-[11px] text-slate-500 leading-snug">${pHolsText}</p>` : ''}
           </div>
         `;
-      });
+      }).join('');
 
       return `
-        <div class="bg-white rounded-2xl border ${isTopRanked ? 'border-amber-400 ring-1 ring-amber-400/25' : 'border-slate-200'} p-4 sm:p-5 space-y-4 shadow-sm flex flex-col justify-between">
-          <div class="space-y-4">
-            <!-- CABEÇALHO DA COLUNA -->
-            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
-                    Opção ${String(sIdx + 1).padStart(2, '0')}
-                  </span>
-                  ${isTopRanked ? '<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"><i data-lucide="crown" class="w-3 h-3 text-amber-700"></i> Campeã</span>' : ''}
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base font-mono tracking-tight mt-1.5">
-                  ${sc.split.join(' + ')} dias
-                </h4>
+        <div class="bg-white rounded-2xl border ${item.isTop ? 'border-amber-400' : 'border-slate-200'} p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs text-slate-900">Opção ${String(item.sIdx + 1).padStart(2, '0')}</span>
+                <span class="font-mono text-xs text-slate-500">${item.sc.split.join('+')}</span>
               </div>
-              
-              <!-- BOTÃO REMOVER INDIVIDUAL -->
-              <button type="button" 
-                onclick="event.stopPropagation(); window.OtimizaApp.toggleCompareScenario(${sIdx})" 
-                title="Remover da comparação" 
-                aria-label="Remover Opção ${sIdx + 1} da comparação"
-                class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
+              <span class="font-mono tabular-nums text-xs font-bold text-emerald-700">${item.sc.totalOff}d livres</span>
             </div>
-
-            <!-- KPI PRINCIPAL: DESCANSO REAL -->
-            <div class="bg-slate-900 text-white rounded-xl p-3.5 text-center space-y-0.5">
-              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Descanso Real Contínuo</span>
-              <div class="text-3xl font-black font-mono text-amber-400">
-                ${sc.totalOff} <span class="text-sm font-sans font-semibold text-slate-300">dias livres</span>
-              </div>
-            </div>
-
-            <!-- GRID 2x2 LIMPO DE MÉTRICAS -->
-            <div class="grid grid-cols-2 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Ganho Extra</span>
-                <span class="text-base font-black font-mono text-emerald-700">+${sc.extraGain}d</span>
-              </div>
-
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Dias Úteis</span>
-                <span class="text-base font-black font-mono text-sky-800">${workSavedVal}d</span>
-              </div>
-
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Encerramento</span>
-                <span class="text-xs font-bold font-mono ${sc.totalWasted === 0 ? 'text-emerald-700' : 'text-amber-800'} flex items-center justify-center gap-1 mt-0.5">
-                  ${sc.totalWasted === 0 ? '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> 0d desperd.' : '<i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i> ' + sc.totalWasted + 'd repouso'}
-                </span>
-              </div>
-
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Feriados / Pontes</span>
-                <span class="text-base font-black font-mono text-slate-800">${totalHolidaysCount}d</span>
-              </div>
-            </div>
-
-            <!-- INTERVALOS DE TRABALHO -->
-            ${intervalsHtml}
-
-            <!-- ITINERÁRIO DAS ETAPAS -->
-            <div class="space-y-2 pt-3 border-t border-slate-100">
-              <span class="text-[11px] font-semibold text-slate-500 block">Etapas do roteiro</span>
-              <div class="space-y-2">
-                ${stagesHtml}
-              </div>
+            <div class="divide-y divide-slate-100">
+              ${stagesListHtml}
             </div>
           </div>
+
+          <button type="button"
+            onclick="event.stopPropagation(); window.OtimizaApp.openCalendarModal(${item.sIdx})"
+            class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>Ver calendários da Opção ${String(item.sIdx + 1).padStart(2, '0')}</span>
+          </button>
         </div>
       `;
     }).join('');
 
     const fullHtml = `
-      <div class="space-y-6">
-        <!-- SÍNTESE ANALÍTICA -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start gap-3">
-          <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
-          </div>
-          <div class="space-y-0.5 text-xs text-slate-700">
-            <h5 class="font-black text-slate-900 text-xs">Síntese Analítica da Comparação</h5>
-            <p>${comparativeDeltaText}</p>
+      <div class="space-y-5">
+        <!-- RESUMO DIRETO -->
+        <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-xs text-slate-700 leading-relaxed">
+          ${summaryText}
+        </div>
+
+        <!-- MATRIZ COMPARATIVA LADO A LADO -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-slate-200">
+                  <th scope="col" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 min-w-[130px]">
+                    Critério
+                  </th>
+                  ${headerColsHtml}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">Dias livres</th>
+                  ${totalOffRowHtml}
+                </tr>
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">Ganho extra</th>
+                  ${extraGainRowHtml}
+                </tr>
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">Dias Úteis</th>
+                  ${workDaysRowHtml}
+                </tr>
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 align-top">Feriados</th>
+                  ${holidaysRowHtml}
+                </tr>
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">Intervalo</th>
+                  ${intervalsRowHtml}
+                </tr>
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">Encerramento</th>
+                  ${endRowHtml}
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <!-- GRID DAS COLUNAS -->
-        <div class="${gridColsClass}">
-          ${scenarioColsHtml}
+        <!-- DATAS DAS ETAPAS POR OPÇÃO -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Datas de cada etapa</h4>
+          <div class="${scheduleGridClass}">
+            ${scheduleCardsHtml}
+          </div>
         </div>
       </div>
     `;

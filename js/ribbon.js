@@ -262,15 +262,15 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <h4 class="font-extrabold text-xs sm:text-sm text-slate-950 tracking-tight">
-                  Fita Anual do Tempo • Distribuição em ${yearHeaderText}
+                  <span class="sr-only">Fita Anual do Tempo • </span>Visão do Ano • ${yearHeaderText}
                 </h4>
                 <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1 whitespace-nowrap">
                   <span aria-hidden="true" class="text-slate-300">·</span>
                   ${isGuidedCustom ? '<i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>' : (isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-amber-600"></i>' : '<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>')}
-                  Visualizando: ${scenarioLabel} (${splitText} dias)
+                  ${scenarioLabel} (${splitText} dias)
                 </span>
               </div>
-              <p class="hidden sm:block text-[11px] text-slate-500 mt-0.5">Cadência real da opção selecionada (${scenario.totalOff} dias livres · ${scenario.extraGain >= 0 ? '+' : ''}${scenario.extraGain}d de ganho).</p>
+              <p class="hidden sm:block text-[11px] text-slate-500 mt-0.5">${scenario.totalOff} dias livres no ano (${scenario.extraGain >= 0 ? '+' : ''}${scenario.extraGain}d de ganho).</p>
             </div>
           </div>
           
@@ -318,7 +318,7 @@
             <span class="font-extrabold text-[10px] sm:text-[11px] tracking-wider ${hasVacation ? 'text-slate-950 font-black' : 'text-slate-500'}">
               ${m.monthName}
             </span>
-            ${hasVacation ? '<i data-lucide="sparkles" class="w-3 h-3 text-amber-600 shrink-0"></i>' : ''}
+            ${hasVacation ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" aria-hidden="true"></span>' : ''}
           </div>
 
           <div class="min-h-[36px] sm:min-h-[40px] flex flex-col items-center justify-center gap-0.5 py-0.5">

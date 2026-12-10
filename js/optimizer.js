@@ -1741,7 +1741,7 @@
         if (low.includes('proclamação')) return 'Proclamação';
         if (low.includes('consciência') || low.includes('zumbi')) return 'Consciência Negra';
         if (low.includes('conceição')) return 'Conceição da Praia';
-        if (low.includes('recesso')) return 'Recesso MGI';
+        if (low.includes('recesso')) return 'Recesso de Fim de Ano';
         if (low.includes('natal')) return 'Natal';
         if (low.includes('ano novo') || low.includes('confraternização')) return 'Ano Novo';
         return name.replace(/\s*\([^)]*\)/g, '').trim();
@@ -1878,7 +1878,7 @@
       if (low.includes('proclamação')) return 'Proclamação';
       if (low.includes('consciência') || low.includes('zumbi')) return 'Consciência Negra';
       if (low.includes('conceição')) return 'Conceição da Praia';
-      if (low.includes('recesso')) return 'Recesso MGI';
+      if (low.includes('recesso')) return 'Recesso de Fim de Ano';
       if (low.includes('natal')) return 'Natal';
       if (low.includes('ano novo') || low.includes('confraternização')) return 'Ano Novo';
       return name.replace(/\s*\([^)]*\)/g, '').trim();

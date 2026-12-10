@@ -679,9 +679,9 @@ runTest('Redesign Limpo de Resultados: Linha Enxuta, Recolhido por Padrão, Jane
   assert.ok(collapsedCardHtml.includes('openCalendarModal(0)'), 'Linha do cenário deve oferecer atalho de 1 clique para o modal ampliado de calendários');
   assert.ok(collapsedCardHtml.includes('dias livres') && collapsedCardHtml.includes('ganho') && collapsedCardHtml.includes('úteis'), 'Âncora da direita deve exibir dias livres, ganho e dias úteis');
 
-  // 15.2 Mini-calendário inline recolhido por padrão + botão de ampliar todos
-  assert.ok(periodHtml.includes('id="miniCalendar_0_0" class="hidden'), 'Mini-calendário inline deve iniciar recolhido por padrão');
-  assert.ok(periodHtml.includes('openCalendarModal(0, 0)'), 'Etapa deve conter gatilho para abrir o modal ampliado focado na etapa');
+  // 15.2 Mini-calendário compacto sempre visível e clicável para ampliar (sem botões redundantes)
+  assert.ok(periodHtml.includes('id="miniCalendar_0_0"') && !periodHtml.includes('id="miniCalendar_0_0" class="hidden'), 'Mini-calendário compacto deve estar sempre visível dentro da etapa');
+  assert.ok(periodHtml.includes('openCalendarModal(0, 0)'), 'Clique no mini-calendário deve abrir o modal ampliado focado na etapa');
 
   // 15.3 Barra de Melhores Janelas começa recolhida exibindo resumo compacto inline
   const winsHtml = buildBestWindowsCardHtml(opt2027.getBestWindows(4), '2027');
@@ -770,11 +770,13 @@ runTest('Auditoria Técnica & Design: Validação de Datas, Fuso ISO, Cotas Curt
   assert.ok(!html.includes('animate-pulse'), 'index.html não deve usar animação decorativa animate-pulse no botão principal');
 });
 
-// 17. Higiene Visual: Sem Alavancagem na UI, Lei 8.112 apenas no topo, Checkboxes unificados e Recesso em linha única
-runTest('Higiene Visual: Resultados em Linha Única sem Alavancagem, Checkboxes accent-slate-900 e Comparador Limpo', () => {
+// 17. Higiene Visual, Clareza de Dados e Matriz de Comparação Responsiva
+runTest('Higiene Visual: Sem Jargões (Cockpit/MGI/Alavancagem), Divisão Visível e Matriz de Comparação Limpa', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.ok(!/Alavancagem/i.test(html), 'index.html não deve exibir o termo "Alavancagem" na interface');
-  assert.ok(html.includes('accent-slate-900'), 'Checkboxes do Cockpit devem usar accent-slate-900 unificado');
+  assert.ok(!/Cockpit/i.test(html), 'index.html não deve exibir o jargão "Cockpit" na interface');
+  assert.ok(!/\bMGI\b/.test(html), 'index.html não deve exibir a sigla "MGI" nas tags/rótulos da interface');
+  assert.ok(html.includes('accent-slate-900'), 'Checkboxes do formulário devem usar accent-slate-900 unificado');
   assert.ok(html.includes('id="btnRecess_ano_novo"') && html.includes('whitespace-nowrap'), 'Botões do Recesso devem usar whitespace-nowrap em linha única');
 
   const hols2027 = generateHolidays(2027, { location: 'UFBA_SALVADOR', autoBridge: true, carnavalCircuito: true, includeVesperas: true });
@@ -782,15 +784,17 @@ runTest('Higiene Visual: Resultados em Linha Única sem Alavancagem, Checkboxes 
   const scs = opt2027.optimize(30, 3);
   const pHtml = buildPeriodHtml(scs[0], 0, scs[0].periods[0], 0, opt2027, App.state);
   const cHtml = buildScenarioCardHtml(scs[0], 0, true, true, false, { text: 'Teste' }, '', '', pHtml);
+  assert.ok(cHtml.includes(`>${scs[0].split.join('+')}<`), 'Linha recolhida do cenário deve exibir claramente a divisão escolhida (ex.: 16+4+10)');
   assert.ok(!cHtml.includes(`${scs[0].leverage}x`), 'Card de resultado não deve exibir multiplicador de alavancagem');
   assert.ok(!pHtml.includes('LEI 8.112'), 'Etapa expandida não deve repetir "LEI 8.112"');
+  assert.ok(!pHtml.includes('Ampliar calendários') && !pHtml.includes('Ver mês'), 'Etapa não deve exibir os dois botões redundantes no lugar do mini-calendário clicável');
 
   App.state.currentScenarios = scs;
   App.state.comparedScenarios = [0, 1];
   const drawerHtml = App.renderComparatorDrawer();
   assert.ok(!/Alavancagem/i.test(drawerHtml), 'Drawer de comparação não deve exibir o termo "Alavancagem"');
-  assert.ok(drawerHtml.includes('Dias Úteis'), 'Drawer de comparação deve destacar Dias Úteis no lugar de Alavancagem');
-  assert.ok(!drawerHtml.includes('🔥'), 'Drawer de comparação não deve exibir emoji decorativo 🔥');
+  assert.ok(drawerHtml.includes('<table') && drawerHtml.includes('Dias Úteis'), 'Drawer de comparação deve renderizar matriz responsiva com Dias Úteis');
+  assert.ok(!drawerHtml.includes('🔥') && !drawerHtml.includes('Quinta de Carnaval'), 'Drawer de comparação não deve exibir emoji 🔥 nem mural de tags individuais de Carnaval');
   App.state.comparedScenarios = [];
 });
 

@@ -206,10 +206,10 @@
       { date: new Date(year - 1, 11, 25), name: 'Natal (Ano Anterior)', type: 'national' },
     ];
 
-    // Vésperas de Natal e Ano Novo (Portaria MGI anual de pontos facultativos)
+    // Vésperas de Natal e Ano Novo (pontos facultativos federais)
     if (includeVesperas) {
-      base.push({ date: new Date(year, 11, 24), name: 'Véspera de Natal (Ponto Facultativo MGI)', type: 'vespera' });
-      base.push({ date: new Date(year, 11, 31), name: 'Véspera de Ano Novo (Ponto Facultativo MGI)', type: 'vespera' });
+      base.push({ date: new Date(year, 11, 24), name: 'Véspera de Natal (Ponto Facultativo)', type: 'vespera' });
+      base.push({ date: new Date(year, 11, 31), name: 'Véspera de Ano Novo (Ponto Facultativo)', type: 'vespera' });
       base.push({ date: new Date(year - 1, 11, 31), name: 'Véspera de Ano Novo (Ano Anterior)', type: 'vespera' });
     }
 
@@ -253,8 +253,8 @@
             base.push({
               date: d,
               name: d.getMonth() === 11 && d.getDate() === 24 
-                ? 'Recesso MGI / Véspera de Natal' 
-                : 'Recesso de Fim de Ano MGI (Turma Natal)',
+                ? 'Recesso de Fim de Ano · Véspera de Natal' 
+                : 'Recesso de Fim de Ano (Turma Natal)',
               type: 'recesso'
             });
           }
@@ -266,8 +266,8 @@
             base.push({
               date: d,
               name: d.getMonth() === 11 && d.getDate() === 31 
-                ? 'Recesso MGI / Véspera de Ano Novo' 
-                : 'Recesso de Fim de Ano MGI (Turma Ano Novo)',
+                ? 'Recesso de Fim de Ano · Véspera de Ano Novo' 
+                : 'Recesso de Fim de Ano (Turma Ano Novo)',
               type: 'recesso'
             });
           }
@@ -275,21 +275,21 @@
       }
     }
 
-    // 5. PONTES ENFORCADAS (Decretos do MGI / UFBA para feriados em Quinta ou Terça)
+    // 5. PONTES DE FERIADO (Feriados em Quinta ou Terça)
     const bridges = [];
     if (autoBridge) {
       base.forEach(h => {
         // Pontes só se aplicam a feriados oficiais (nacionais/estaduais/municipais/servidor),
-        // nunca a recessos, vésperas (regidas pelo recesso MGI) ou dias do Carnaval já modelados
+        // nunca a recessos, vésperas ou dias do Carnaval já modelados
         if (h.type === 'recesso' || h.type === 'ponte' || h.type === 'vespera' || h.type === 'carnaval') return;
 
         const day = h.date.getDay();
-        if (day === 4) { // Cai em Quinta-feira -> enforca Sexta-feira
+        if (day === 4) { // Cai em Quinta-feira -> emenda Sexta-feira
           const bridgeDate = addDays(h.date, 1);
-          bridges.push({ date: bridgeDate, name: `Ponte MGI (Sexta-feira pós-${h.name.split(' ')[0]})`, type: 'ponte' });
-        } else if (day === 2) { // Cai em Terça-feira -> enforca Segunda-feira
+          bridges.push({ date: bridgeDate, name: `Ponte de Feriado (Sexta após ${h.name.split(' ')[0]})`, type: 'ponte' });
+        } else if (day === 2) { // Cai em Terça-feira -> emenda Segunda-feira
           const bridgeDate = addDays(h.date, -1);
-          bridges.push({ date: bridgeDate, name: `Ponte MGI (Segunda-feira pré-${h.name.split(' ')[0]})`, type: 'ponte' });
+          bridges.push({ date: bridgeDate, name: `Ponte de Feriado (Segunda antes de ${h.name.split(' ')[0]})`, type: 'ponte' });
         }
       });
     }

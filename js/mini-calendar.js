@@ -69,6 +69,7 @@
 
   function renderMiniCalendar(p, optimizer, options = {}) {
     const hideLegend = Boolean(options && options.hideLegend);
+    const compact = Boolean(options && options.compact);
     const startMonth = p.effectiveStart.getMonth();
     const startYear = p.effectiveStart.getFullYear();
     const endMonth = p.returnDate.getMonth();
@@ -90,30 +91,49 @@
       'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
-    const DOW_HEADERS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+    const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const DOW_HEADERS = compact
+      ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+      : ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 
-    let html = `<div class="grid grid-cols-1 ${months.length > 1 ? 'md:grid-cols-2' : ''} gap-3 pt-1">`;
+    const gridClass = compact
+      ? `grid grid-cols-1 ${months.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : ''} gap-2`
+      : `grid grid-cols-1 ${months.length > 1 ? 'md:grid-cols-2' : ''} gap-3 pt-1`;
+
+    let html = `<div class="${gridClass}">`;
 
     months.forEach(({ month, year }) => {
       const firstDayIndex = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      html += `
-        <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5">
-          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-            <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-600"></i> ${MONTH_NAMES[month]} ${year}
-            </span>
-            <span class="text-[10px] text-slate-400 font-medium">Dias da Etapa</span>
-          </div>
-          <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-slate-400 mb-1.5">
-            ${DOW_HEADERS.map(d => `<div>${d}</div>`).join('')}
-          </div>
-          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-mono tabular-nums">
-      `;
+      if (compact) {
+        html += `
+          <div class="bg-white border border-slate-200/80 rounded-lg p-2">
+            <div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-100">
+              <span class="text-[10px] font-bold text-slate-800">${MONTH_SHORT[month]} ${year}</span>
+            </div>
+            <div class="grid grid-cols-7 gap-0.5 text-center text-[8px] font-bold text-slate-400 mb-0.5">
+              ${DOW_HEADERS.map(d => `<div>${d}</div>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-0.5 text-center text-[9px] leading-tight font-mono tabular-nums">
+        `;
+      } else {
+        html += `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-600"></i> ${MONTH_NAMES[month]} ${year}
+              </span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-slate-400 mb-1.5">
+              ${DOW_HEADERS.map(d => `<div>${d}</div>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-mono tabular-nums">
+        `;
+      }
 
       for (let b = 0; b < firstDayIndex; b++) {
-        html += `<div class="py-1"></div>`;
+        html += `<div class="${compact ? 'py-0.5' : 'py-1'}"></div>`;
       }
 
       for (let day = 1; day <= daysInMonth; day++) {
@@ -126,41 +146,44 @@
         const hInfo = isHoliday ? optimizer.getHolidayInfo(curDate) : null;
         const holCat = hInfo ? getHolidayCategory(hInfo) : null;
 
-        let cellStyle = 'py-1 rounded-lg transition-all font-semibold select-none ';
+        const borderW = compact ? 'border-2' : 'border-[3px]';
+        let cellStyle = compact
+          ? 'py-0.5 rounded transition-all font-semibold select-none '
+          : 'py-1 rounded-lg transition-all font-semibold select-none ';
         let tooltip = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
 
         if (isReturn) {
-          cellStyle += 'bg-emerald-600 text-white font-black border-[3px] border-emerald-500';
+          cellStyle += `bg-emerald-600 text-white font-black ${borderW} border-emerald-500`;
           tooltip += ' • Retorno ao Trabalho';
         } else if (isOffPeriod) {
-          // TODOS os dias de férias recebem RIGOROSAMENTE o mesmo fundo de preenchimento escuro
-          // As particularidades (Feriado, Ponto Facultativo, Fim de Semana) são destacadas por bordas grossas!
           cellStyle += 'bg-slate-900 text-white font-bold ';
           if (isHoliday) {
             if (holCat === 'facultativo') {
-              cellStyle += 'border-[3px] border-blue-400 ring-1 ring-blue-300/50';
+              cellStyle += `${borderW} border-blue-400${compact ? '' : ' ring-1 ring-blue-300/50'}`;
               tooltip += ` • Férias (Ponto Facultativo: ${hInfo.name || 'Ponto Facultativo'})${isWeekend ? ' • Fim de Semana' : ''}`;
             } else {
-              cellStyle += 'border-[3px] border-amber-400 ring-1 ring-amber-400/50';
+              cellStyle += `${borderW} border-amber-400${compact ? '' : ' ring-1 ring-amber-400/50'}`;
               tooltip += ` • Férias (Feriado: ${hInfo.name || 'Feriado'})${isWeekend ? ' • Fim de Semana' : ''}`;
             }
           } else if (isWeekend) {
-            cellStyle += 'border-[3px] border-indigo-400 ring-1 ring-indigo-300/50';
+            cellStyle += `${borderW} border-indigo-400${compact ? '' : ' ring-1 ring-indigo-300/50'}`;
             tooltip += ' • Férias (Fim de Semana)';
           } else {
-            cellStyle += 'border-[3px] border-slate-700';
+            cellStyle += `${borderW} border-slate-700`;
             tooltip += ' • Férias';
           }
         } else if (isHoliday) {
           if (holCat === 'facultativo') {
-            cellStyle += 'text-blue-800 font-bold bg-blue-50/70 border-[3px] border-blue-300';
+            cellStyle += `text-blue-800 font-bold bg-blue-50/70 ${borderW} border-blue-300`;
             tooltip += ` • Ponto Facultativo: ${hInfo ? hInfo.name : 'Ponto Facultativo'}`;
           } else {
-            cellStyle += 'text-amber-800 font-bold bg-amber-50/70 border-[3px] border-amber-300';
+            cellStyle += `text-amber-800 font-bold bg-amber-50/70 ${borderW} border-amber-300`;
             tooltip += ` • Feriado: ${hInfo ? hInfo.name : 'Feriado'}`;
           }
         } else {
-          cellStyle += isWeekend ? 'text-slate-300 font-normal border-[3px] border-transparent' : 'text-slate-600 hover:bg-slate-100 border-[3px] border-transparent';
+          cellStyle += isWeekend
+            ? `text-slate-300 font-normal ${borderW} border-transparent`
+            : `text-slate-600 ${compact ? '' : 'hover:bg-slate-100 '}${borderW} border-transparent`;
         }
 
         html += `<div class="${cellStyle}" title="${escapeHtml(tooltip)}">${day}</div>`;
@@ -174,7 +197,7 @@
 
     html += `</div>`;
 
-    if (!hideLegend) {
+    if (!hideLegend && !compact) {
       html += `<div class="pt-2.5">${renderMiniCalendarLegend()}</div>`;
     }
 
