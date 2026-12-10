@@ -1,6 +1,6 @@
 # Documento Base de Regras, Lógica e Algoritmo de Férias
 ## Especial: Servidor Público Federal (UFBA - Salvador / BA)
-### Versão 5.2 - Motor Exato de Programação Dinâmica e Otimização Multiobjetivo
+### Versão 5.3 - Motor Exato Completo, Banco de Horas Bidirecional e Agrupamento de Variações (Camada A)
 
 Este documento é a **fonte única de verdade (Single Source of Truth)** para o cálculo, otimização, formulação matemática, regras jurídicas e calendário do aplicativo **Otimiza Férias (UFBA)** *(repositório `folga-extra`)*.
 
@@ -65,11 +65,12 @@ Este documento é a **fonte única de verdade (Single Source of Truth)** para o 
    * **Prevenção da "Armadilha Pós-Cinzas" (`_isPostCinzasTrap`):**
      * Quando as atividades da UFBA são suspensas até a Quarta-feira de Cinzas, a Quinta e a Sexta-feira subsequentes são dias úteis normais de expediente regular.
      * **Inibição de Desperdício de Cota:** Iniciar uma fração curta ($\le 3$ dias) na Quinta ou Sexta-feira pós-Cinzas consome 2 ou 3 dias de férias do servidor apenas para alcançar o sábado e domingo seguintes, sem nenhum feriado à esquerda para alavancagem marginal (pois o Carnaval já cessou na Quarta). Isso queima uma das 3 parcelas legais anuais em um microdescanso comum.
-     * **Tratamento Algorítmico:** O otimizador detecta essas parcelas via `_isPostCinzasTrap()`, aplica penalidade severa de qualidade (`qualityScore -= 9999`) e subordina qualquer cenário com essa ocorrência ao fundo do ranking (`hasPostCinzasTrap`), impedindo que cenários espúrios ocupem as opções recomendadas ao servidor. Parcelas mais longas ($> 3$ dias) continuam permitidas, pois representam férias plenas contínuas que atravessam as semanas seguintes.
+      * **Tratamento Algorítmico:** O otimizador detecta essas parcelas via `_isPostCinzasTrap()` **antes das transições da Programação Dinâmica**, priorizando um pool 100% limpo e mantendo fallback apenas se não houver alternativa válida sem a armadilha. Parcelas mais longas ($> 3$ dias) continuam permitidas, pois representam férias plenas contínuas que atravessam as semanas seguintes.
 2. **28 de Outubro:** **Dia do Servidor Público** (Art. 236 da Lei 8.112/90 - Ponto Facultativo Federal).
 3. **Pontes Oficiais / Decretos de "Enforcamento" (MGI / UFBA):**
    * Sempre que um feriado oficial cai em **Quinta-feira**, o governo habitualmente decreta a **Sexta-feira** como ponto facultativo/ponte.
    * Sempre que um feriado oficial cai em **Terça-feira**, o governo habitualmente decreta a **Segunda-feira** como ponto facultativo/ponte.
+   * Pontes automáticas nunca são geradas a partir de dias de `recesso`, `vespera` (24/12, 31/12) ou `carnaval`, evitando pontes fantasmas no fim de ano.
    * O sistema possui um alternador específico para ligar/desligar essa premissa de acordo com o ano e setor do servidor.
 
 ---
@@ -123,24 +124,33 @@ Para cada período $[s_i, e_i]$:
 ### 4.1 A Variabilidade do Teto Anual e a Fronteira de Pareto
 O teto de descanso **NÃO é um número estático universal** (como 55 dias). Ele é uma variável matemática que depende do alinhamento dos dias da semana em cada ano, dos feriados móveis, da cota solicitada ($V$) e da escala de recesso:
 
-* **Exemplos de tetos calculados para 30 dias de férias:**
-  * Em **2025**: o descanso máximo atinge **55 dias** (split 12+9+9).
-  * Em **2026**: o descanso máximo atinge **54 dias** (split 12+9+9).
-  * Em **2027**: o descanso máximo atinge **56 dias** (com parcelas curtas flexíveis como 16+10+4) e **55 dias** (com divisões clássicas como 15+10+5). A clássica 10+10+10 atinge **54 dias**.
-  * Em **2028**: o descanso máximo atinge **52 dias** (split 17+8+5).
-  * Com **20 dias de férias** (venda de 10 dias): o descanso máximo varia entre **35 e 38 dias**.
+* **Exemplos de tetos calculados para 30 dias de férias (sem corte de partições, padrão UFBA Salvador + Pontes + Vésperas):**
+  * Em **2025**: o descanso máximo atinge **57 dias** (ex.: 16+12+2 com emenda de Carnaval, Novembro e Natal/Ano Novo).
+  * Em **2026**: o descanso máximo atinge **55 dias** (ex.: 3+24+3) e **54 dias** com desperdício zero (ex.: 9+9+12).
+  * Em **2027**: o descanso máximo atinge **56 dias** com **desperdício zero** (16+4+10 tanto em Janeiro pré-Carnaval quanto em Fevereiro pós-Carnaval) e **55 dias** em divisões clássicas como 15+10+5. A clássica 10+10+10 atinge **54 dias**.
+  * Em **2028**: o descanso máximo atinge **54 dias** com **desperdício zero** (ex.: 9+17+4 e 9+4+17).
+  * Com **20 dias de férias** (3 etapas em 2027): o descanso máximo atinge **46 dias** (ex.: 2+3+15).
 
-### 4.2 Fronteira de Pareto (Teto Global vs Desperdício Zero)
-Dentro de cada ano específico, o algoritmo calcula as soluções da **Fronteira de Pareto**:
+### 4.2 Fronteira de Pareto, Critério Lexicográfico, Camada A e Curadoria Adaptativa (MMR + Cobertura Submodular)
+Dentro de cada janela selecionada, o motor avalia **100% das partições legais** (incluindo etapas curtas $L_i \ge 1$ previstas na Lei 8.112/90, sem truncamento), exige ao menos 1 dia útil real entre etapas distintas (`effectiveMinGap >= 1`), preserva empates ótimos tanto no início quanto no fim do ano (`best1Early`, `best2Early`, `bestGlobalLate`) e ordena os estados via critério lexicográfico de Pareto:
+$$\big(\text{TotalOff} \downarrow,\; \text{WorkingDaysSaved} \downarrow,\; \text{WastedEndDays} \uparrow,\; \text{QualityScore} \downarrow,\; \text{ClassicBonus} \downarrow\big)$$
 
-1. **Objetivo 1 — Teto Máximo Global de Descanso ($\max \sum T_{descanso}$):**
-   * Maximiza o número total de dias sem trabalhar no ano, mesmo que alguma fração termine imediatamente antes do fim de semana.
-2. **Objetivo 2 — Eficiência Pura de Pareto com Desperdício Zero ($\sum W_{\text{fim}} = 0$):**
-   * Garante que o último dia de cada fração marcada termine rigorosamente em dia útil trabalhado, sem nenhum dia de fim de semana consumido dentro da contagem regulamentar.
-3. **Objetivo 3 — Divisões Clássicas dos Servidores (ex: $10+10+10$):**
-   * Apresenta as melhores alternativas para partições balanceadas.
+1. **Agrupamento Estrito de Micro-Variações (Camada A):**
+   * Apenas variações genuinamente próximas do mesmo plano ($\text{Jaccard} \ge 85\%$ **e** diferença de no máximo $\pm 2$ dias em início, fim e duração de cada etapa) são agrupadas em `variants[]` dentro do próprio card (*"Ajustes finos de ±1–2 dias"*).
+   * Planos que diferem em 1 ou 2 semanas permanecem estratégias independentes no pool canônico.
+2. **Seleção Adaptativa do Top 10 via MMR + Cobertura Submodular (Sem Cotas Rígidas):**
+   * A **Opção 01** é sempre o ótimo global absoluto do período.
+   * As demais vagas (até 10 opções, ordenadas monotonicamente por `totalOff`) são selecionadas por **Maximal Marginal Relevance (MMR)** + **Cobertura Submodular** com retornos decrescentes, combinando:
+     * **Otimalidade relativa** ($e^{-\Delta / \sigma}$, calibrada proporcionalmente ao teto do ano/cota);
+     * **Novidade no calendário** ($1 - \max \text{Jaccard}$, com bloqueio rígido de clones $\ge 80\%$);
+     * **Diversidade contínua de formato** (distância de variação total entre os vetores de proporção $L_i / V$, sem degraus artificiais de tamanho mínimo fixo);
+     * **Cobertura submodular** de meses distintos, **Férias de Julho**, **Recesso Fim de Ano** (classificado estritamente via `isYearEndStage`, exigindo contato real com Natal/Réveillon/Recesso MGI), **Outono/Páscoa**, **Desperdício Zero** e equilíbrio proporcional ($L_i \ge \lceil 0{,}45 \cdot V/k \rceil$), preservando também os formatos clássicos de 30 dias ($10+10+10$, $15+15$ e $15+10+5$).
+3. **Melhores Janelas de Emenda do Ano (`getBestWindows`):**
+   * Exibidas em card explicativo **acima** dos resultados combinados, identificando os top 4 blocos isolados de feriados do período ativo via **Peak-Anchored NMS** (sem encadeamento artificial entre meses distantes), mostrando o rendimento compacto e, quando aplicável, a opção estendida no mesmo bloco.
+4. **Transparência de Feriados:**
+   * A interface separa explicitamente os feriados/pontes **realmente emendados** antes ou depois das férias (`holidaysJoined` — *"Emenda:"*) dos feriados apenas **absorvidos por dentro** dos dias corridos (`holidaysInside` — *"No período:"*).
 
-> **Princípio Algorítmico Adotado:** O motor **NÃO** aplica filtros cegos para descartar cenários. Ele calcula e apresenta a **Fronteira de Pareto**: o usuário visualiza tanto a **Opção Campeã daquele ano**, quanto as opções com **Desperdício Zero** e a clássica **10+10+10**, todas claramente identificadas.
+> **Princípio Algorítmico Adotado:** O motor **NÃO** esconde nem limita os melhores resultados e **NÃO** usa cotas fixas artificiais: ele encontra o ótimo global exato e adapta a diversidade do Top 10 matematicamente ao calendário, cota e restrições de cada ano.
 
 ---
 
@@ -157,17 +167,15 @@ O motor de Programação Dinâmica avalia todas as permutações válidas no tem
 
 ---
 
-## 6. Alocação Estratégica de Folgas Compensatórias (Banco de Horas)
+## 6. Alocação Estratégica de Folgas Compensatórias (Banco de Horas Bidirecional e Fracionado)
 
 Quando o servidor informa possuir $B$ dias de **banco de horas** (ex: $B = 2$):
-1. **Regra de Não-Multiplicação:** O saldo $B$ é **estritamente consumido uma única vez** em todo o cenário. Nunca se aplicam $B \times k$ dias.
-2. **Alocação Cirúrgica ao Maior Multiplicador Marginal:**
-   O motor avalia o ganho marginal de descanso $\Delta_i$ gerado pela inserção de $B$ dias em cada uma das etapas $i \in \{1, \dots, k\}$:
-   $$\Delta_i = T_{descanso}(P_i \text{ com } B) - T_{descanso}(P_i \text{ sem } B)$$
-   A etapa com maior $\Delta_i$ (desde que não cause colisão com a etapa subsequente) recebe o banco de horas.
-3. **Multiplicador de Alavancagem:**
-   Se 1 dia de banco de horas cai numa sexta-feira e emenda um fim de semana inteiro, 1 dia gera 3 dias de descanso extra!
-4. **Transparência Visual:** A fração contemplada exibe a badge `+2d Banco de Horas`, e o cálculo global registra:
+1. **Regra de Não-Multiplicação:** O saldo $B$ é **estritamente consumido no máximo uma única vez** em todo o cenário ($\sum (b_{\text{antes}, i} + b_{\text{após}, i}) \le B$). Nunca se aplicam $B \times k$ dias.
+2. **Alocação Bidirecional (Antes e/ou Após) e Fracionada entre Etapas:**
+   * O motor avalia alocar dias de compensação **antes do início** da etapa (`compDaysBefore`, conectando dias úteis imediatamente anteriores a feriados/fins de semana) e/ou **após o término** (`compDaysAfter`), inclusive **dividindo o saldo $B$ entre etapas distintas** (ex.: 1d antes da Etapa 1 + 1d após a Etapa 3) e combinando busca global em Programação Dinâmica (`_findGlobalOptimalWithComp`) com realocação exata sobre o pool de candidatos.
+3. **Respeito Estrito a Anti-Fadiga e Períodos a Evitar:**
+   * Nenhuma alocação de banco de horas pode invadir `excludedPeriods` nem reduzir o intervalo entre etapas abaixo do `minGap` ativo (60d/75d no modo Anti-Fadiga ou $\ge 1$ dia útil no modo livre).
+4. **Transparência Visual:** A fração contemplada indica exatamente onde o saldo foi aplicado (`+2d Banco (antes)`, `+2d Banco (após)` ou ambos), e o cálculo global registra:
    $$G_{\text{extra}} = TotalOff - (V + B)$$
    $$\text{Alavancagem} = \frac{TotalOff}{V + B}$$
 
@@ -254,7 +262,24 @@ Projetado para atender servidores que iniciam o usufruto fora de janeiro (ex: cu
 
 ---
 
-## 10. Arquitetura Modular do Código-Fonte
+## 10. Modo Dual de Resultados, Lookahead Exato e Transparência de Dias Úteis
+
+Para atender tanto quem busca o ranking completo pronto quanto quem prefere travar uma etapa específica primeiro (por exemplo, escolher Julho ou Carnaval e recalcular o restante do ano a partir dessa decisão), o motor oferece dois modos sincronizados que respeitam 100% dos filtros do Cockpit:
+
+1. **Modo 1 — Cenários Completos (Ótimo Global + Curadoria Adaptativa):**
+   * Calcula todas as combinações válidas via Programação Dinâmica, seleciona o Top 10 via **MMR Adaptativo + Cobertura Submodular** e moderniza a regra da partição clássica `15+10+5` para selecionar sua melhor permutação cronológica (ex.: `10+5+15` em 2027), evitando desperdício de vaga com ordem fixa subótima.
+   * Exibe acima dos resultados o card educativo **"Melhores Janelas de Emenda do Ano"**.
+2. **Modo 2 — Montar por Etapas (*Fix-and-Optimize* com Lookahead Exato):**
+   * Permite montar o planejamento parcela a parcela (`1`, `2` ou `3` etapas), em qualquer ordem cronológica (inclusive começando por Julho ou Fim de Ano).
+   * A cada escolha, o motor `getStepOptions()` pré-calcula envelopes exatos de Programação Dinâmica (`pref1`, `suff1`, `pref2`, `suff2`) para as etapas restantes, garantindo em cada card o **Teto Exato do Ano** matematicamente alcançável e a prévia do melhor complemento restante — com zero becos sem saída.
+   * Aplica disjunção estrita no intervalo `[effectiveStart, returnDate)` acrescido do espaçamento mínimo (`effectiveMinGap` de 60d/75d quando Anti-Fadiga está ativo), eliminando dupla contagem de blocos compartilhados (como o circuito de Carnaval).
+   * Ao completar todas as etapas, `buildCustomScenarioFromPeriods()` ordena cronologicamente as parcelas e monta o cenário final totalmente integrado à Fita Anual, Mini-Calendário, Cartão de Embarque, SEI/WhatsApp e `.ICS`.
+3. **Transparência de Dias Úteis Folgados (`workingDaysSaved`):**
+   * Além do total de dias corridos sem trabalhar, cards, etapas e o comparador exibem explicitamente quantos **dias úteis de expediente real** são poupados, e explicam quando o encerramento em fim de semana/feriado (`wastedEndDays > 0`) é consequência inevitável do fechamento de cota fixa (ex.: 30 dias em até 3 parcelas).
+
+---
+
+## 11. Arquitetura Modular do Código-Fonte
 
 ```
 folga-extra/  (Aplicação: Otimiza Férias • UFBA)

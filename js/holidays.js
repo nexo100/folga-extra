@@ -76,7 +76,10 @@
           const [d, m, y] = parts.map(Number);
           if (!isNaN(d) && !isNaN(m) && !isNaN(y)) {
             const dt = new Date(y, m - 1, d);
-            return isNaN(dt.getTime()) ? null : dt;
+            if (isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+              return null;
+            }
+            return dt;
           }
         }
       }
@@ -87,7 +90,10 @@
           const [y, m, d] = parts.map(Number);
           if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
             const dt = new Date(y, m - 1, d);
-            return isNaN(dt.getTime()) ? null : dt;
+            if (isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+              return null;
+            }
+            return dt;
           }
         }
       }
@@ -273,8 +279,9 @@
     const bridges = [];
     if (autoBridge) {
       base.forEach(h => {
-        // Pontes só se aplicam a feriados oficiais nacionais/municipais/estaduais, não a recessos
-        if (h.type === 'recesso' || h.type === 'ponte') return;
+        // Pontes só se aplicam a feriados oficiais (nacionais/estaduais/municipais/servidor),
+        // nunca a recessos, vésperas (regidas pelo recesso MGI) ou dias do Carnaval já modelados
+        if (h.type === 'recesso' || h.type === 'ponte' || h.type === 'vespera' || h.type === 'carnaval') return;
 
         const day = h.date.getDay();
         if (day === 4) { // Cai em Quinta-feira -> enforca Sexta-feira

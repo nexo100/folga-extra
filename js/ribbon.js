@@ -123,7 +123,9 @@
 
     if (holidaysList && Array.isArray(holidaysList)) {
       holidaysList.forEach(h => {
-        const d = new Date(h.date);
+        if (!h || !h.date) return;
+        const d = parseDate ? parseDate(h.date) : new Date(h.date);
+        if (!d || isNaN(d.getTime())) return;
         const m = monthsData.find(md => md.year === d.getFullYear() && md.monthIndex === d.getMonth());
         if (m) {
           m.holidaysCount++;
@@ -155,7 +157,9 @@
       }
     });
 
-    const isChampion = scenarioIndex === 0;
+    const isGuidedCustom = Boolean(scenario.isGuidedCustom);
+    const isChampion = !isGuidedCustom && scenarioIndex === 0;
+    const scenarioLabel = isGuidedCustom ? 'Seu Roteiro' : `Opção ${scenarioIndex + 1}`;
     const splitText = scenario.split ? scenario.split.join(' + ') : '';
     const yearHeaderText = isCustomWindow && winStart && winEnd
       ? `${formatDate(winStart)} a ${formatDate(winEnd)}`
@@ -185,35 +189,40 @@
       const toggleBtnId = isFloating ? 'btnToggleFloatingRibbon' : 'btnToggleRibbonCollapse';
       const expandIcon = isPopoverExpanded ? 'chevron-up' : 'chevron-down';
       const expandLabel = isPopoverExpanded ? 'Recolher meses' : 'Ver 12 meses';
+      const capsuleBorderClass = isFloating
+        ? 'bg-slate-900/95 backdrop-blur-md text-white rounded-full px-3 sm:px-3.5 py-1.5 border border-slate-700/80 shadow-lg flex items-center justify-between gap-2 sm:gap-3 transition-all duration-200 select-none cursor-pointer hover:border-slate-500'
+        : 'w-full bg-slate-900 text-white rounded-full px-3 sm:px-4 py-1.5 border border-slate-700/80 shadow-sm flex items-center justify-between gap-2 sm:gap-3 transition-all duration-200 select-none cursor-pointer hover:border-slate-500';
 
       return `
         <!-- CÁPSULA COMPACTA E DISCRETA DA FITA ANUAL -->
         <div id="${capsuleId}"
           onclick="${toggleOnClick}"
           title="${isPopoverExpanded ? 'Clique para recolher os 12 meses' : 'Clique para expandir a visão de 12 meses'}"
-          class="w-full bg-slate-950/95 backdrop-blur-md text-white rounded-full px-3 sm:px-4 py-1.5 border border-amber-400/70 shadow-xl shadow-slate-950/25 flex items-center justify-between gap-2 sm:gap-3 transition-all duration-200 select-none cursor-pointer hover:border-amber-400">
-          <span class="sr-only">Fita Anual do Tempo • Opção ${scenarioIndex + 1} • JAN a DEZ • 1ª Parcela</span>
+          class="${capsuleBorderClass}">
+          <span class="sr-only">Fita Anual do Tempo • ${scenarioLabel} • JAN a DEZ • 1ª Parcela</span>
           
           <!-- LADO ESQUERDO: OPÇÃO ATIVA + DIAS LIVRES -->
           <div class="flex items-center gap-2 shrink-0">
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 whitespace-nowrap">
-              ${isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-slate-950"></i>' : '<i data-lucide="calendar" class="w-3 h-3 text-slate-950"></i>'}
-              Opção ${scenarioIndex + 1}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${isGuidedCustom ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'} whitespace-nowrap">
+              ${isGuidedCustom ? '<i data-lucide="check-circle-2" class="w-3 h-3 text-slate-950"></i>' : (isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-slate-950"></i>' : '<i data-lucide="calendar" class="w-3 h-3 text-slate-950"></i>')}
+              ${scenarioLabel}
             </span>
-            <span class="font-mono tabular-nums font-bold text-amber-300 text-xs flex items-center gap-1 whitespace-nowrap">
+            <span class="font-mono tabular-nums font-bold text-white text-xs flex items-center gap-1 whitespace-nowrap">
               <span>${scenario.totalOff}d livres</span>
               <span class="text-emerald-400 font-semibold text-[10px] hidden sm:inline">(+${scenario.extraGain}d)</span>
             </span>
           </div>
 
-          <!-- CENTRO: MICRO-DOTS DE 12 MESES + ETAPAS (SEM POLUIR NO MOBILE) -->
+          <!-- CENTRO: MICRO-DOTS DE 12 MESES (LIMPO NO MODO FLUTUANTE) -->
           <div class="flex items-center gap-2 overflow-hidden">
-            <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-800 shrink-0" title="Cadência anual (Jan a Dez)">
+            <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 shrink-0" title="Cadência anual (Jan a Dez)">
               ${microDots}
             </div>
-            <div class="hidden lg:flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
-              ${stagePills}
-            </div>
+            ${!isFloating ? `
+              <div class="hidden lg:flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                ${stagePills}
+              </div>
+            ` : ''}
           </div>
 
           <!-- LADO DIREITO: CONTROLES DISCRETOS (EXPANDIR + TOPO) -->
@@ -244,10 +253,10 @@
     const collapseTitle = isFloating ? 'Recolher prévia dos 12 meses' : 'Compactar Fita Anual';
 
     let html = `
-      <div class="bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl shadow-slate-950/10 border-2 border-amber-300/80 space-y-2.5 sm:space-y-3 transition-all duration-300">
-        <div class="flex items-start sm:items-center justify-between gap-2 border-b border-amber-100 pb-2.5">
+      <div class="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/90 space-y-2.5 sm:space-y-3 transition-all duration-300">
+        <div class="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 text-amber-400 border border-slate-800 flex items-center justify-center shrink-0 shadow-sm">
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
               <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
             </span>
             <div class="min-w-0">
@@ -257,8 +266,8 @@
                 </h4>
                 <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1 whitespace-nowrap">
                   <span aria-hidden="true" class="text-slate-300">·</span>
-                  ${isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-amber-600"></i>' : '<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>'}
-                  Visualizando: Opção ${scenarioIndex + 1} (${splitText} dias)
+                  ${isGuidedCustom ? '<i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>' : (isChampion ? '<i data-lucide="crown" class="w-3 h-3 text-amber-600"></i>' : '<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>')}
+                  Visualizando: ${scenarioLabel} (${splitText} dias)
                 </span>
               </div>
               <p class="hidden sm:block text-[11px] text-slate-500 mt-0.5">Cadência real da opção selecionada (${scenario.totalOff} dias livres · ${scenario.extraGain >= 0 ? '+' : ''}${scenario.extraGain}d de ganho).</p>
@@ -300,13 +309,13 @@
       const holidayPct = Math.round((holidayDays / daysInMonth) * 100);
 
       html += `
-        <div class="flex flex-col justify-between rounded-xl sm:rounded-2xl p-2 transition-all duration-200 ${
+        <div class="flex flex-col justify-between rounded-xl p-2 transition-colors duration-200 ${
           hasVacation 
-            ? 'bg-gradient-to-br from-amber-100/90 via-sky-50/90 to-indigo-100/80 border-2 border-amber-400 shadow-sm ring-2 ring-amber-400/20' 
-            : 'bg-slate-50/70 border border-slate-200/70 hover:border-slate-300'
+            ? 'bg-amber-50/70 border border-amber-300 shadow-sm' 
+            : 'bg-slate-50/60 border border-slate-200/70 hover:border-slate-300'
         }" title="${hasVacation ? `${m.totalOffInMonth} dias livres de ${daysInMonth} dias (${vacationPct}% do mês)` : (hCount > 0 ? `${hCount} feriado(s) de ${daysInMonth} dias (${holidayPct}% do mês)` : `${daysInMonth} dias de expediente pleno`)}">
           <div class="flex items-center justify-between gap-1 mb-0.5">
-            <span class="font-extrabold text-[10px] sm:text-[11px] tracking-wider ${hasVacation ? 'text-slate-950 font-black' : 'text-slate-400'}">
+            <span class="font-extrabold text-[10px] sm:text-[11px] tracking-wider ${hasVacation ? 'text-slate-950 font-black' : 'text-slate-500'}">
               ${m.monthName}
             </span>
             ${hasVacation ? '<i data-lucide="sparkles" class="w-3 h-3 text-amber-600 shrink-0"></i>' : ''}
@@ -322,14 +331,12 @@
               </div>
             ` : `
               <div class="flex flex-col items-center gap-0.5 w-full">
-                <span class="text-[9px] sm:text-[10px] text-slate-400 font-medium">Expediente</span>
+                <span class="text-[9px] sm:text-[10px] text-slate-500 font-medium">Expediente</span>
                 ${hCount > 0 ? `
                   <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70 whitespace-nowrap">
                     ${hCount} ${hCount === 1 ? 'feriado' : 'feriados'}
                   </span>
-                ` : `
-                  <span class="text-[8px] sm:text-[9px] text-slate-300 font-mono">0 feriados</span>
-                `}
+                ` : ''}
               </div>
             `}
           </div>

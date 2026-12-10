@@ -15,11 +15,11 @@
   const checkFacultativo = typeof isFacultativoHoliday === 'function'
     ? isFacultativoHoliday
     : (h) => Boolean(h && (h.type === 'recesso' || h.type === 'vespera' || h.type === 'ponte' || h.type === 'servidor' || (h.name && h.name.toLowerCase().includes('facultativo'))));
-  const { VacationOptimizer } = root.VacationOptimizerEngine || require('./optimizer.js');
-  const { renderMiniCalendar } = root.MiniCalendarEngine || require('./mini-calendar.js');
+  const { VacationOptimizer, isJulyStage: optIsJulyStage, isYearEndStage: optIsYearEndStage } = root.VacationOptimizerEngine || require('./optimizer.js');
+  const { renderMiniCalendar, renderMiniCalendarLegend } = root.MiniCalendarEngine || require('./mini-calendar.js');
   const { renderAnnualRibbon } = root.AnnualRibbonEngine || (typeof require !== 'undefined' ? require('./ribbon.js').renderAnnualRibbon : () => '');
   const { getScenarioStrategicTheme } = root.TagsEngine || (typeof require !== 'undefined' ? require('./tags.js') : {});
-  const { buildBadgesHtml: rBuildBadgesHtml, buildPeriodHtml: rBuildPeriodHtml, buildScenarioCardHtml: rBuildScenarioCardHtml, generateScenarioTableHtml } = root.RenderEngine || (typeof require !== 'undefined' ? require('./render.js') : {});
+  const { buildBadgesHtml: rBuildBadgesHtml, buildPeriodHtml: rBuildPeriodHtml, buildVariantsBarHtml: rBuildVariantsBarHtml, buildScenarioCardHtml: rBuildScenarioCardHtml, buildBestWindowsCardHtml: rBuildBestWindowsCardHtml, buildGuidedPlannerHtml: rBuildGuidedPlannerHtml, generateScenarioTableHtml } = root.RenderEngine || (typeof require !== 'undefined' ? require('./render.js') : {});
 
   /**
    * Notificação visual moderna e discreta (Toast), substituindo alertas nativos do navegador
@@ -60,7 +60,7 @@
     toast.className = `flex items-center gap-3 p-3.5 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-bold transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto ${bgClass}`;
     toast.innerHTML = `
       <i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${iconColor}"></i>
-      <span class="flex-1 leading-snug">${message}</span>
+      <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
       <button type="button" class="text-white/60 hover:text-white p-1 rounded-lg transition-colors cursor-pointer" onclick="this.parentElement.remove()">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
@@ -108,7 +108,9 @@
     vacationSplit: 3,
     holidays: [],
     customHolidays: [],
+    canonicalScenarios: [],
     currentScenarios: [],
+    lastOptimizer: null,
     comparedScenarios: [],
     hasCalculated: false,
     showAllScenarios: false,
@@ -124,8 +126,24 @@
 
     // Agregador de Passagens & Filtros Rápidos
     activeFilter: 'all',
-    activeBoardingPassIdx: 0
+    activeBoardingPassIdx: 0,
+
+    // Modo Dual de Resultados: 'complete' (ranking global) vs 'guided' (montar por etapas)
+    resultsMode: 'complete',
+    guidedLockedPeriods: [],
+    guidedStepData: null,
+    guidedMonthFilter: 'all',
+    guidedDurationFilter: 'all',
+    guidedFinalScenario: null
   };
+
+  function getScenarioByRef(sIdx) {
+    if (sIdx === 'guided') return state.guidedFinalScenario || null;
+    if (typeof sIdx === 'number' && state.currentScenarios && state.currentScenarios[sIdx]) {
+      return state.currentScenarios[sIdx];
+    }
+    return null;
+  }
 
   function getActivePeriodLabel() {
     if (state.customWindowEnabled && state.windowStartDate) {
@@ -233,7 +251,15 @@
       if (typeof prefs.customWindowEnabled === 'boolean') state.customWindowEnabled = prefs.customWindowEnabled;
       if (typeof prefs.windowStartDate === 'string') state.windowStartDate = prefs.windowStartDate;
       if (typeof prefs.windowYears === 'number') state.windowYears = prefs.windowYears;
-      if (Array.isArray(prefs.excludedPeriods)) state.excludedPeriods = prefs.excludedPeriods;
+      if (Array.isArray(prefs.excludedPeriods)) {
+        state.excludedPeriods = prefs.excludedPeriods
+          .filter(p => p && typeof p.start === 'string' && typeof p.end === 'string' && parseDate(p.start) && parseDate(p.end))
+          .map((p, idx) => ({
+            id: (typeof p.id === 'number' && Number.isFinite(p.id)) ? p.id : (Date.now() + idx),
+            start: formatISODate(parseDate(p.start)),
+            end: formatISODate(parseDate(p.end))
+          }));
+      }
       if (Array.isArray(prefs.customHolidays)) {
         state.customHolidays = prefs.customHolidays.filter(ch => ch && typeof ch.date === 'string' && typeof ch.name === 'string');
       }
@@ -483,15 +509,18 @@
       return `${d}/${m}/${y}`;
     }
 
-    container.innerHTML = state.excludedPeriods.map(p => `
+    container.innerHTML = state.excludedPeriods.map(p => {
+      const safeId = Number.isFinite(Number(p.id)) ? Number(p.id) : 0;
+      return `
       <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200 text-xs font-bold shadow-sm">
         <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
-        <span>${formatDisplayDate(p.start)} até ${formatDisplayDate(p.end)}</span>
-        <button type="button" onclick="removeExcludedPeriod(${p.id})" class="text-rose-500 hover:text-rose-700 p-0.5 rounded cursor-pointer" title="Remover período">
+        <span>${escapeHtml(formatDisplayDate(p.start))} até ${escapeHtml(formatDisplayDate(p.end))}</span>
+        <button type="button" onclick="removeExcludedPeriod(${safeId})" class="text-rose-500 hover:text-rose-700 p-0.5 rounded cursor-pointer" title="Remover período">
           <i data-lucide="x" class="w-3 h-3"></i>
         </button>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     if (window.lucide && container) window.lucide.createIcons({ root: container });
   }
@@ -629,9 +658,9 @@
       const btn = document.getElementById(`btnRecess_${s}`);
       if (btn) {
         if (s === shift) {
-          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 bg-white text-slate-900 shadow-sm cursor-pointer';
+          btn.className = 'py-1.5 px-1 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center bg-slate-900 text-white shadow-sm cursor-pointer whitespace-nowrap';
         } else {
-          btn.className = 'py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-all text-center flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 cursor-pointer';
+          btn.className = 'py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all text-center flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap';
         }
       }
     });
@@ -639,11 +668,11 @@
     const desc = document.getElementById('recessShiftDescription');
     if (desc) {
       if (shift === 'natal') {
-        desc.innerHTML = '<span class="text-sky-700 font-bold">🎄 Turma Natal Ativa:</span> Dias úteis da semana do Natal são recesso compensado. 25/Dez e 01/Jan continuam feriados nacionais para todos.';
+        desc.innerHTML = '<span class="text-sky-700 font-bold">🎄 Turma Natal Ativa:</span> dias úteis da semana do Natal são recesso compensado. 25/Dez e 01/Jan seguem feriados nacionais.';
       } else if (shift === 'ano_novo') {
-        desc.innerHTML = '<span class="text-amber-600 font-bold">🎆 Turma Ano Novo Ativa:</span> Dias úteis da semana do Ano Novo são recesso compensado. 25/Dez e 01/Jan continuam feriados nacionais para todos.';
+        desc.innerHTML = '<span class="text-amber-600 font-bold">🎆 Turma Ano Novo Ativa:</span> dias úteis da semana do Ano Novo são recesso compensado. 25/Dez e 01/Jan seguem feriados nacionais.';
       } else {
-        desc.innerHTML = 'Sem escala de revezamento. 25/Dez e 01/Jan são feriados para todos.';
+        desc.innerHTML = 'Sem revezamento. 25/Dez e 01/Jan seguem feriados para todos.';
       }
     }
 
@@ -834,15 +863,16 @@
     if (typeof document === 'undefined') return;
     const inner = document.getElementById('annualRibbonFloatingInner');
     const popover = document.getElementById('annualRibbonFloatingPopover');
-    const scIdx = state.activeScenarioIndex || 0;
-    const sc = state.currentScenarios && state.currentScenarios[scIdx];
+    const scIdx = state.activeScenarioIndex !== undefined ? state.activeScenarioIndex : 0;
+    const sc = getScenarioByRef(scIdx) || (state.currentScenarios && state.currentScenarios[0]);
     if (!inner || !sc) return;
+    const ribbonIdx = typeof scIdx === 'number' ? scIdx : 0;
 
     const winOpt = getActiveRibbonWindowOpt();
     inner.innerHTML = renderAnnualRibbon(
       sc,
       state.selectedYear,
-      scIdx,
+      ribbonIdx,
       state.holidays,
       winOpt,
       true,
@@ -858,7 +888,7 @@
         popover.innerHTML = renderAnnualRibbon(
           sc,
           state.selectedYear,
-          scIdx,
+          ribbonIdx,
           state.holidays,
           winOpt,
           false,
@@ -977,12 +1007,13 @@
   function toggleRibbonCollapse() {
     state.ribbonCollapsed = !state.ribbonCollapsed;
     const ribbonContainer = document.getElementById('annualRibbonContainer');
-    const sc = state.currentScenarios && state.currentScenarios[state.activeScenarioIndex || 0];
+    const scIdx = state.activeScenarioIndex !== undefined ? state.activeScenarioIndex : 0;
+    const sc = getScenarioByRef(scIdx) || (state.currentScenarios && state.currentScenarios[0]);
     if (ribbonContainer && sc) {
       ribbonContainer.innerHTML = renderAnnualRibbon(
         sc,
         state.selectedYear,
-        state.activeScenarioIndex || 0,
+        typeof scIdx === 'number' ? scIdx : 0,
         state.holidays,
         getActiveRibbonWindowOpt(),
         state.ribbonCollapsed
@@ -1001,15 +1032,16 @@
   // SELEÇÃO DINÂMICA DO CENÁRIO NA FITA ANUAL DO TEMPO
   // ----------------------------------------------------
   function selectScenarioForRibbon(sIdx, shouldScroll = false) {
-    if (!state.currentScenarios || !state.currentScenarios[sIdx]) return;
+    const targetSc = getScenarioByRef(sIdx);
+    if (!targetSc) return;
     state.activeScenarioIndex = sIdx;
 
     const ribbonContainer = document.getElementById('annualRibbonContainer');
     if (ribbonContainer) {
       ribbonContainer.innerHTML = renderAnnualRibbon(
-        state.currentScenarios[sIdx],
+        targetSc,
         state.selectedYear,
-        sIdx,
+        typeof sIdx === 'number' ? sIdx : 0,
         state.holidays,
         getActiveRibbonWindowOpt(),
         state.ribbonCollapsed
@@ -1037,9 +1069,9 @@
 
       if (card) {
         if (isSelected) {
-          card.className = 'scroll-mt-16 bg-gradient-to-br from-amber-100/80 via-white to-amber-50/70 rounded-3xl border-2 border-amber-400 shadow-xl ring-4 ring-amber-400/25 transition-all duration-300 overflow-hidden';
+          card.className = 'scroll-mt-16 bg-white rounded-2xl border-2 border-amber-400 shadow-sm ring-2 ring-amber-400/20 transition-all duration-200 overflow-hidden';
         } else {
-          card.className = 'scroll-mt-16 bg-white/95 rounded-3xl border-2 border-amber-200/90 shadow-md shadow-amber-500/5 transition-all duration-300 overflow-hidden hover:border-amber-400 hover:shadow-xl hover:bg-gradient-to-br hover:from-amber-50/40 hover:via-white hover:to-amber-50/30 cursor-pointer';
+          card.className = 'scroll-mt-16 bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 hover:shadow-sm transition-all duration-200 overflow-hidden';
         }
       }
     });
@@ -1101,14 +1133,14 @@
 
     if (el.classList.contains('hidden')) {
       el.classList.remove('hidden');
-      if (btnText) btnText.innerText = 'Ocultar Calendário';
+      if (btnText) btnText.innerText = 'Ocultar mês';
       if (btnIcon) {
         btnIcon.setAttribute('data-lucide', 'chevron-up');
         if (window.lucide && btnIcon.parentElement) window.lucide.createIcons({ root: btnIcon.parentElement });
       }
     } else {
       el.classList.add('hidden');
-      if (btnText) btnText.innerText = 'Ver Calendário';
+      if (btnText) btnText.innerText = 'Ver mês';
       if (btnIcon) {
         btnIcon.setAttribute('data-lucide', 'calendar');
         if (window.lucide && btnIcon.parentElement) window.lucide.createIcons({ root: btnIcon.parentElement });
@@ -1120,7 +1152,8 @@
   // ALTERNADOR DE ABAS DE ETAPAS DO CENÁRIO (UMA POR VEZ OU TODAS)
   // ----------------------------------------------------
   function selectStageTab(sIdx, tabKey, periodCount) {
-    const totalPeriods = periodCount || (state.currentScenarios[sIdx] ? state.currentScenarios[sIdx].periods.length : 3);
+    const scRef = getScenarioByRef(sIdx);
+    const totalPeriods = periodCount || (scRef ? scRef.periods.length : 3);
 
     for (let p = 0; p < totalPeriods; p++) {
       const btn = document.getElementById(`tabBtn_${sIdx}_${p}`);
@@ -1134,11 +1167,11 @@
         btn.setAttribute('aria-selected', isSelectedTab ? 'true' : 'false');
         btn.setAttribute('tabindex', isSelectedTab ? '0' : '-1');
         if (isSelectedTab) {
-          btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-sm';
-          if (badgeNum) badgeNum.className = 'w-4 h-4 rounded-md bg-white/20 text-white flex items-center justify-center font-mono font-black text-[9px]';
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white';
+          if (badgeNum) badgeNum.className = 'w-4 h-4 rounded bg-white/20 text-white flex items-center justify-center font-mono font-bold text-[9px]';
         } else {
-          btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 border border-slate-200/80';
-          if (badgeNum) badgeNum.className = 'w-4 h-4 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center font-mono font-black text-[9px]';
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 text-slate-600 hover:bg-white hover:text-slate-900';
+          if (badgeNum) badgeNum.className = 'w-4 h-4 rounded bg-slate-200/80 text-slate-700 flex items-center justify-center font-mono font-bold text-[9px]';
         }
       }
 
@@ -1178,9 +1211,9 @@
       btnAll.setAttribute('aria-selected', isAll ? 'true' : 'false');
       btnAll.setAttribute('tabindex', isAll ? '0' : '-1');
       if (isAll) {
-        btnAll.className = 'px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white shadow-sm';
+        btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 bg-slate-900 text-white';
       } else {
-        btnAll.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/80';
+        btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 text-slate-600 hover:bg-white hover:text-slate-900';
       }
     }
 
@@ -1201,7 +1234,8 @@
   function handleStageTabKeydown(e, sIdx, currentTabKey, periodCount) {
     if (!e || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
-    const totalPeriods = periodCount || (state.currentScenarios[sIdx] ? state.currentScenarios[sIdx].periods.length : 3);
+    const scRef = getScenarioByRef(sIdx);
+    const totalPeriods = periodCount || (scRef ? scRef.periods.length : 3);
     const keys = [];
     for (let p = 0; p < totalPeriods; p++) keys.push(p);
     keys.push('all');
@@ -1254,12 +1288,209 @@
     return '';
   }
 
-  // Gera o HTML completo do card de cenário (accordion header + body com todas as etapas)
-  function buildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden = false) {
-    if (typeof rBuildScenarioCardHtml === 'function') {
-      return rBuildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden);
+  function buildVariantsBarHtml(canonicalRoot, sIdx, activeVariantIdx = -1) {
+    if (typeof rBuildVariantsBarHtml === 'function') {
+      return rBuildVariantsBarHtml(canonicalRoot, sIdx, activeVariantIdx);
     }
     return '';
+  }
+
+  // Gera o HTML completo do card de cenário (accordion header + body com todas as etapas)
+  function buildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden = false, variantsBarHtml = '', variantsCount = 0, isExpanded = isChampion) {
+    if (typeof rBuildScenarioCardHtml === 'function') {
+      return rBuildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden, variantsBarHtml, variantsCount, isExpanded);
+    }
+    return '';
+  }
+
+  function buildStageTabsHtml(sc, sIdx) {
+    if (!sc || !Array.isArray(sc.periods) || sc.periods.length <= 1) return '';
+    const sRef = typeof sIdx === 'string' ? `'${sIdx}'` : sIdx;
+    const tabsLabel = sIdx === 'guided' ? 'Etapas do Roteiro Personalizado' : `Etapas da Opção ${sIdx + 1}`;
+    const tabsItems = [];
+    sc.periods.forEach((p, pIdx) => {
+      if (pIdx > 0) {
+        const prevP = sc.periods[pIdx - 1];
+        const gapDays = Math.round((p.effectiveStart - prevP.returnDate) / (1000 * 60 * 60 * 24));
+        const monthsVal = (gapDays / 30.4).toFixed(1);
+        const monthsStr = monthsVal.endsWith('.0') ? `${parseInt(monthsVal, 10)}m` : `${monthsVal}m`;
+        tabsItems.push(`
+          <div id="tabGap_${sIdx}_${pIdx}"
+            title="Intervalo de trabalho entre Etapa ${pIdx} e Etapa ${pIdx + 1}: ${gapDays} dias (~${monthsStr} de recarga)"
+            class="flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-xs select-none shrink-0 text-slate-500 hover:text-slate-800 transition-all">
+            <span class="w-2 h-0.5 bg-slate-300 rounded-full"></span>
+            <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
+            <span class="font-mono font-bold text-slate-700 text-[11px]">${gapDays}d</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">(~${monthsStr})</span>
+            <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+            <span class="w-2 h-0.5 bg-slate-300 rounded-full"></span>
+          </div>
+        `);
+      }
+      tabsItems.push(`
+        <button type="button"
+          role="tab"
+          aria-selected="${pIdx === 0 ? 'true' : 'false'}"
+          tabindex="${pIdx === 0 ? '0' : '-1'}"
+          id="tabBtn_${sIdx}_${pIdx}"
+          onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sRef}, ${pIdx}, ${sc.periods.length})"
+          onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sRef}, ${pIdx}, ${sc.periods.length})"
+          class="px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${pIdx === 0 ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:bg-white hover:text-slate-900 font-semibold'}">
+          <span id="tabBadge_${sIdx}_${pIdx}" class="w-4 h-4 rounded ${pIdx === 0 ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'} flex items-center justify-center font-mono font-bold text-[9px]">${String(pIdx + 1).padStart(2, '0')}</span>
+          <span>Etapa ${pIdx + 1} (${p.length}d)</span>
+        </button>
+      `);
+    });
+    return `
+      <!-- SELETOR DE ETAPAS VIA ABAS (CLEAN SEGMENTED CONTROL) -->
+      <div class="w-full flex items-center justify-between gap-2 p-1 bg-slate-200/70 rounded-xl border border-slate-200/90">
+        <div role="tablist" aria-label="${tabsLabel}" class="flex items-center gap-1 overflow-x-auto custom-scrollbar flex-nowrap max-w-full">
+          ${tabsItems.join('')}
+          <div class="h-4 w-px bg-slate-300 shrink-0 mx-1 hidden sm:block"></div>
+          <button type="button"
+            role="tab"
+            aria-selected="false"
+            tabindex="-1"
+            id="tabBtn_${sIdx}_all"
+            onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sRef}, 'all', ${sc.periods.length})"
+            onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sRef}, 'all', ${sc.periods.length})"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 text-slate-600 hover:bg-white hover:text-slate-900">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span>Todas</span>
+          </button>
+        </div>
+        <div id="tabInfo_${sIdx}" class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 shrink-0 px-2 hidden 2xl:flex">
+          <span class="flex items-center gap-1 text-slate-500">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+            Etapa 1 de ${sc.periods.length}
+          </span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderScenarioCardAt(sIdx, opts = {}) {
+    const isGuided = sIdx === 'guided';
+    const sc = getScenarioByRef(sIdx);
+    const canon = isGuided ? sc : ((state.canonicalScenarios && state.canonicalScenarios[sIdx]) || sc);
+    if (!sc) return '';
+    const optimizer = opts.optimizer || state.lastOptimizer || new VacationOptimizer({
+      ...state,
+      windowStartDate: state.customWindowEnabled ? state.windowStartDate : null,
+      windowYears: state.customWindowEnabled ? state.windowYears : 1,
+      excludedPeriods: state.excludedPeriods
+    });
+    const isChampion = !isGuided && sIdx === 0;
+    const isExpanded = typeof opts.isExpanded === 'boolean' ? opts.isExpanded : isGuided;
+    const isRibbonActive = sIdx === (state.activeScenarioIndex !== undefined ? state.activeScenarioIndex : 0);
+    const isCompared = !isGuided && Boolean(state.comparedScenarios && state.comparedScenarios.includes(sIdx));
+    const isHidden = typeof opts.isHidden === 'boolean' ? opts.isHidden : (!isGuided && !state.showAllScenarios && sIdx >= 5);
+    const theme = resolveScenarioTheme(sc, isGuided ? 0 : sIdx, state.distributeThroughoutYear);
+    const badgesHtml = isGuided
+      ? `<span class="text-[11px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md whitespace-nowrap">Montado por Etapas</span>`
+      : buildBadgesHtml(sc, sIdx, state.distributeThroughoutYear);
+    const tabsHtml = buildStageTabsHtml(sc, sIdx);
+    const activeVariantIdx = (!isGuided && canon && typeof canon._activeVariantIdx === 'number') ? canon._activeVariantIdx : -1;
+    const variantsCount = (!isGuided && canon && Array.isArray(canon.variants)) ? canon.variants.length : 0;
+    const variantsBarHtml = isGuided ? '' : buildVariantsBarHtml(canon, sIdx, activeVariantIdx);
+    const periodsBodyHtml = sc.periods.map((p, pIdx) => buildPeriodHtml(sc, sIdx, p, pIdx, optimizer, state, renderMiniCalendar)).join('');
+    return buildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden, variantsBarHtml, variantsCount, isExpanded);
+  }
+
+  function renderSummaryBadge(best) {
+    if (typeof document === 'undefined' || !best) return;
+    const badge = document.getElementById('resultsSummaryBadge');
+    if (!badge) return;
+    const workVal = typeof best.workingDaysSaved === 'number'
+      ? best.workingDaysSaved
+      : best.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
+    badge.innerHTML = `
+      <div class="flex items-center gap-1.5 flex-wrap text-xs text-slate-600">
+        <span>Melhor marca: <strong class="font-mono tabular-nums text-emerald-700 font-bold">${best.totalOff} dias livres</strong> (${best.split.join('+')}${workVal > 0 ? ` · ${workVal} úteis` : ''})</span>
+        ${state.distributeThroughoutYear ? '<span class="text-slate-300" aria-hidden="true">·</span><span class="text-teal-700 font-semibold">Anti-Fadiga ativo</span>' : ''}
+        <span class="text-slate-300 hidden sm:inline" aria-hidden="true">·</span>
+        <span class="text-slate-400 hidden sm:inline">Clique em qualquer opção para abrir etapas e calendários</span>
+      </div>
+    `;
+  }
+
+  /**
+   * Alterna inline entre a estratégia principal (-1) e uma de suas micro-variações agrupadas (Camada A)
+   * mantendo o ranking limpo, sem clones, mas com acesso imediato às nuances de ±dias/redistribuições.
+   */
+  function selectScenarioVariant(sIdx, variantIdx = -1) {
+    const canon = state.canonicalScenarios && state.canonicalScenarios[sIdx];
+    if (!canon) return false;
+    const variants = Array.isArray(canon.variants) ? canon.variants : [];
+    const targetIdx = (variantIdx >= 0 && variantIdx < variants.length) ? variantIdx : -1;
+
+    canon._activeVariantIdx = targetIdx;
+    const activeSc = targetIdx === -1
+      ? canon
+      : {
+          ...variants[targetIdx],
+          category: canon.category,
+          variants: canon.variants
+        };
+    state.currentScenarios[sIdx] = activeSc;
+
+    if (typeof document !== 'undefined') {
+      const existingCard = document.getElementById(`scenarioCard_${sIdx}`);
+      if (existingCard) {
+        const bodyEl = document.getElementById(`scenarioBody_${sIdx}`);
+        const wasExpanded = bodyEl ? !bodyEl.classList.contains('hidden') : true;
+        const wasHidden = existingCard.style && existingCard.style.display === 'none';
+        existingCard.outerHTML = renderScenarioCardAt(sIdx, {
+          isExpanded: wasExpanded,
+          isHidden: wasHidden
+        });
+        const freshCard = document.getElementById(`scenarioCard_${sIdx}`);
+        if (freshCard && typeof window !== 'undefined' && window.lucide) {
+          window.lucide.createIcons({ root: freshCard });
+        }
+      }
+
+      // Atualiza Fita Anual e Cápsula Flutuante se esta opção estiver em foco
+      if (state.activeScenarioIndex === sIdx) {
+        const ribbonContainer = document.getElementById('annualRibbonContainer');
+        if (ribbonContainer) {
+          ribbonContainer.innerHTML = renderAnnualRibbon(
+            activeSc,
+            state.selectedYear,
+            sIdx,
+            state.holidays,
+            state.customWindowEnabled ? { windowStartDate: state.windowStartDate, windowYears: state.windowYears } : null,
+            state.ribbonCollapsed
+          );
+          if (typeof window !== 'undefined' && window.lucide) {
+            window.lucide.createIcons({ root: ribbonContainer });
+          }
+        }
+        renderFloatingRibbonHud();
+        syncFloatingRibbonHud();
+      }
+
+      // Atualiza badge de resumo e hero se a Opção 01 mudar de variação
+      if (sIdx === 0) {
+        renderSummaryBadge(activeSc);
+        const heroGainEl = document.getElementById('heroGainBadge');
+        if (heroGainEl) heroGainEl.innerText = `+${activeSc.extraGain} Dias`;
+        const heroLevEl = document.getElementById('heroLeverageBadge');
+        if (heroLevEl) heroLevEl.innerText = `${activeSc.totalOff} dias livres no ano`;
+      }
+
+      // Atualiza comparador se esta opção estiver selecionada para comparação
+      if (Array.isArray(state.comparedScenarios) && state.comparedScenarios.includes(sIdx)) {
+        renderComparatorDock();
+        const drawerEl = document.getElementById('comparatorDrawer');
+        if (drawerEl && !drawerEl.classList.contains('translate-x-full')) {
+          renderComparatorDrawer();
+        }
+      }
+
+      updateFilterPillCounts(state.currentScenarios, state.activeFilter || 'all');
+    }
+    return true;
   }
 
   // ----------------------------------------------------
@@ -1325,6 +1556,7 @@
     const scenariosContainer = document.getElementById('scenariosContainer');
     const badge = document.getElementById('resultsSummaryBadge');
     const ribbonContainer = document.getElementById('annualRibbonContainer');
+    const bestWindowsContainer = document.getElementById('bestWindowsContainer');
 
     scenariosContainer.innerHTML = '';
     resultsSection.classList.remove('hidden');
@@ -1338,14 +1570,21 @@
         </div>
       `;
       if (ribbonContainer) ribbonContainer.innerHTML = '';
+      if (bestWindowsContainer) bestWindowsContainer.innerHTML = '';
       if (window.lucide && scenariosContainer) window.lucide.createIcons({ root: scenariosContainer });
       return;
     }
 
-    // Curadoria inteligente para a Fronteira de Pareto:
-    // O VacationOptimizer entrega até 10 opções calibradas e diversificadas,
-    // com as campeãs no topo para comparação direta, seguidas das âncoras sazonais e formatos clássicos.
+    // Curadoria inteligente para a Fronteira de Pareto (Camada A + MMR Adaptativo):
+    // O VacationOptimizer entrega até 10 estratégias genuinamente distintas,
+    // agrupando variações próximas (±1–2 dias) dentro de cada opção.
     const scenarios = rawScenarios;
+    state.lastOptimizer = optimizer;
+    state.canonicalScenarios = scenarios.map(sc => {
+      sc._activeVariantIdx = -1;
+      return sc;
+    });
+    state.currentScenarios = [...scenarios];
 
     const best = scenarios[0];
 
@@ -1361,123 +1600,54 @@
       );
     }
 
-    badge.innerHTML = `
-      <div class="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
-        <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 text-emerald-800 text-xs font-black border border-emerald-200/80 shadow-sm">
-          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-          Melhor Resultado: ${best.totalOff} Dias Livres (${best.split.join(' + ')} dias)!
-        </span>
-        ${state.distributeThroughoutYear ? `
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 shadow-sm">
-            <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
-            Anti-Fadiga: Pausas espaçadas no ano (≥ 60d entre etapas)
-          </span>
-        ` : ''}
-      </div>
-    `;
+    // RENDERIZA O CARD EXPLICATIVO "MELHORES JANELAS DO ANO" ACIMA DOS RESULTADOS
+    if (bestWindowsContainer && typeof rBuildBestWindowsCardHtml === 'function' && typeof optimizer.getBestWindows === 'function') {
+      const bestWindows = optimizer.getBestWindows(4);
+      bestWindowsContainer.innerHTML = rBuildBestWindowsCardHtml(bestWindows, getActivePeriodLabel());
+    }
+
+    renderSummaryBadge(best);
 
     scenarios.forEach((sc, sIdx) => {
-      const isChampion = sIdx === 0;
-      const isRibbonActive = sIdx === (state.activeScenarioIndex || 0);
-      const isCompared = state.comparedScenarios && state.comparedScenarios.includes(sIdx);
-      const theme = resolveScenarioTheme(sc, sIdx, state.distributeThroughoutYear);
-      const badgesHtml = buildBadgesHtml(sc, sIdx, state.distributeThroughoutYear);
-
-      // Abas de navegação entre etapas
-      let tabsHtml = '';
-      if (sc.periods.length > 1) {
-        const tabsItems = [];
-        sc.periods.forEach((p, pIdx) => {
-          if (pIdx > 0) {
-            const prevP = sc.periods[pIdx - 1];
-            const gapDays = Math.round((p.effectiveStart - prevP.returnDate) / (1000 * 60 * 60 * 24));
-            const monthsVal = (gapDays / 30.4).toFixed(1);
-            const monthsStr = monthsVal.endsWith('.0') ? `${parseInt(monthsVal)}m` : `${monthsVal}m`;
-            tabsItems.push(`
-              <div id="tabGap_${sIdx}_${pIdx}"
-                title="Intervalo de trabalho entre Etapa ${pIdx} e Etapa ${pIdx + 1}: ${gapDays} dias (~${monthsStr} de recarga)"
-                class="flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-xs select-none shrink-0 text-slate-500 hover:text-slate-800 transition-all">
-                <span class="w-2 h-0.5 bg-slate-300 rounded-full"></span>
-                <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
-                <span class="font-mono font-bold text-slate-700 text-[11px]">${gapDays}d</span>
-                <span class="text-[10px] text-slate-400 hidden sm:inline">(~${monthsStr})</span>
-                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
-                <span class="w-2 h-0.5 bg-slate-300 rounded-full"></span>
-              </div>
-            `);
-          }
-          tabsItems.push(`
-            <button type="button"
-              role="tab"
-              aria-selected="${pIdx === 0 ? 'true' : 'false'}"
-              tabindex="${pIdx === 0 ? '0' : '-1'}"
-              id="tabBtn_${sIdx}_${pIdx}"
-              onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, ${pIdx}, ${sc.periods.length})"
-              onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sIdx}, ${pIdx}, ${sc.periods.length})"
-              class="px-3.5 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${pIdx === 0 ? 'bg-slate-900 text-white font-black shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 font-bold border border-slate-200/80'}">
-              <span id="tabBadge_${sIdx}_${pIdx}" class="w-4 h-4 rounded-md ${pIdx === 0 ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'} flex items-center justify-center font-mono font-black text-[9px]">${String(pIdx + 1).padStart(2, '0')}</span>
-              <span>Etapa ${pIdx + 1} (${p.length}d)</span>
-            </button>
-          `);
-        });
-        tabsHtml = `
-          <!-- SELETOR DE ETAPAS VIA ABAS (SEGMENTED CONTROL & TIMELINE STEPPER) -->
-          <div class="pb-3 border-b border-slate-300">
-            <div class="w-full flex items-center justify-between gap-2 p-1.5 bg-slate-200/90 rounded-2xl border border-slate-300/80 shadow-sm">
-              <div role="tablist" aria-label="Etapas da Opção ${sIdx + 1}" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap max-w-full pb-0.5 sm:pb-0">
-                ${tabsItems.join('')}
-                <div class="h-4 w-px bg-slate-300/80 shrink-0 mx-1 hidden sm:block"></div>
-                <button type="button"
-                  role="tab"
-                  aria-selected="false"
-                  tabindex="-1"
-                  id="tabBtn_${sIdx}_all"
-                  onclick="event.stopPropagation(); window.OtimizaApp.selectStageTab(${sIdx}, 'all', ${sc.periods.length})"
-                  onkeydown="window.OtimizaApp.handleStageTabKeydown(event, ${sIdx}, 'all', ${sc.periods.length})"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/80">
-                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                  <span>Todas</span>
-                </button>
-              </div>
-              <div id="tabInfo_${sIdx}" class="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5 shrink-0 px-2 hidden 2xl:flex">
-                <span class="flex items-center gap-1 text-slate-600">
-                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
-                  Exibindo Etapa 1 de ${sc.periods.length}
-                </span>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      // Etapas e card completo usando o motor de templates desacoplado
-      const periodsBodyHtml = sc.periods.map((p, pIdx) => buildPeriodHtml(sc, sIdx, p, pIdx, optimizer, state, renderMiniCalendar)).join('');
       const isHidden = !state.showAllScenarios && sIdx >= 5;
-      const cardHtml = buildScenarioCardHtml(sc, sIdx, isChampion, isRibbonActive, isCompared, theme, badgesHtml, tabsHtml, periodsBodyHtml, isHidden);
+      const cardHtml = renderScenarioCardAt(sIdx, {
+        optimizer,
+        isExpanded: false,
+        isHidden
+      });
       scenariosContainer.insertAdjacentHTML('beforeend', cardHtml);
     });
 
-    // Se houver mais de 5 cenários gerados (até 10), adiciona botão expansor de opções adicionais
+    // Se houver mais de 5 cenários gerados (até 10), adiciona botão expansor discreto
     if (scenarios.length > 5) {
       const toggleWrapper = document.createElement('div');
       toggleWrapper.id = 'toggleAllScenariosWrapper';
-      toggleWrapper.className = 'pt-2 flex justify-center';
+      toggleWrapper.className = 'pt-1 flex justify-center';
       toggleWrapper.innerHTML = `
         <button type="button"
           id="btnToggleAllScenarios"
           onclick="window.OtimizaApp.toggleShowAllScenarios()"
-          class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-300 shadow-sm text-slate-800 text-xs font-black transition-all flex items-center gap-2 cursor-pointer hover:border-amber-400">
-          <i data-lucide="${state.showAllScenarios ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-amber-500"></i>
-          <span>${state.showAllScenarios ? 'Recolher para os 5 Melhores Cenários' : `Ver Mais 5 Alternativas Sazonais (Opções 06 a ${String(scenarios.length).padStart(2, '0')})`}</span>
-          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[10px]">${state.showAllScenarios ? `${scenarios.length} de ${scenarios.length} visíveis` : `+${scenarios.length - 5} opções`}</span>
+          class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-950 text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer">
+          <i data-lucide="${state.showAllScenarios ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-amber-600"></i>
+          <span>${state.showAllScenarios ? 'Mostrar apenas Top 5' : `Ver mais ${scenarios.length - 5} alternativas (Opções 06 a ${String(scenarios.length).padStart(2, '0')})`}</span>
         </button>
       `;
       scenariosContainer.appendChild(toggleWrapper);
     }
 
-    state.currentScenarios = scenarios;
+    // Reinicia o planejador guiado por etapas sempre que os parâmetros da simulação forem recalculados
+    state.guidedLockedPeriods = [];
+    state.guidedStepData = null;
+    state.guidedFinalScenario = null;
+    state.guidedMonthFilter = 'all';
+    state.guidedDurationFilter = 'all';
+
     state.floatingRibbonExpanded = false;
     setScenarioFilter(state.activeFilter || 'all');
+    syncResultsModeUI();
+    if (state.resultsMode === 'guided') {
+      renderGuidedPlanner();
+    }
     savePreferences();
     renderFloatingRibbonHud();
     syncFloatingRibbonHud();
@@ -1492,7 +1662,7 @@
       }
       const heroLevEl = document.getElementById('heroLeverageBadge');
       if (heroLevEl) {
-        heroLevEl.innerText = `Alavancagem de ${best.leverage}x`;
+        heroLevEl.innerText = `${best.totalOff} dias livres no ano`;
       }
     }
 
@@ -1525,8 +1695,286 @@
     return `${y}${m}${d}`;
   }
 
+  // ----------------------------------------------------
+  // MODO DUAL: CENÁRIOS COMPLETOS VS MONTAR POR ETAPAS
+  // ----------------------------------------------------
+  function syncResultsModeUI() {
+    if (typeof document === 'undefined') return;
+    const isGuided = state.resultsMode === 'guided';
+    const completeSec = document.getElementById('completeModeSection');
+    const guidedSec = document.getElementById('guidedPlannerContainer');
+    const btnComplete = document.getElementById('btnModeComplete');
+    const btnGuided = document.getElementById('btnModeGuided');
+
+    if (completeSec) completeSec.classList.toggle('hidden', isGuided);
+    if (guidedSec) guidedSec.classList.toggle('hidden', !isGuided);
+
+    if (btnComplete) {
+      btnComplete.setAttribute('aria-selected', isGuided ? 'false' : 'true');
+      btnComplete.className = !isGuided
+        ? 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-slate-900 text-white shadow-sm whitespace-nowrap'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap';
+    }
+    if (btnGuided) {
+      btnGuided.setAttribute('aria-selected', isGuided ? 'true' : 'false');
+      btnGuided.className = isGuided
+        ? 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-slate-900 text-white shadow-sm whitespace-nowrap'
+        : 'px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-600 hover:text-slate-900 whitespace-nowrap';
+    }
+  }
+
+  // ----------------------------------------------------
+  // BARRA RECOLHÍVEL: MELHORES JANELAS DE EMENDA DO ANO
+  // ----------------------------------------------------
+  function toggleBestWindowsCard() {
+    if (typeof document === 'undefined') return false;
+    const body = document.getElementById('bestWindowsBody');
+    const btn = document.getElementById('bestWindowsToggleBtn');
+    const textEl = document.getElementById('bestWindowsToggleText');
+    const iconEl = document.getElementById('bestWindowsToggleIcon');
+    if (!body) return false;
+
+    const willOpen = body.classList.contains('hidden');
+    body.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (textEl) textEl.innerText = willOpen ? 'Ocultar' : 'Ver detalhes';
+    if (iconEl) iconEl.classList.toggle('rotate-180', willOpen);
+    return willOpen;
+  }
+
+  // ----------------------------------------------------
+  // MODAL AMPLIADO: TODOS OS CALENDÁRIOS DO ROTEIRO
+  // ----------------------------------------------------
+  function openCalendarModal(sIdx, focusStageIdx = null) {
+    const sc = getScenarioByRef(sIdx);
+    if (!sc || typeof document === 'undefined') return;
+
+    const optimizer = state.lastOptimizer || new VacationOptimizer({
+      ...state,
+      windowStartDate: state.customWindowEnabled ? state.windowStartDate : null,
+      windowYears: state.customWindowEnabled ? state.windowYears : 1,
+      excludedPeriods: state.excludedPeriods
+    });
+
+    const isGuided = sIdx === 'guided' || Boolean(sc.isGuidedCustom);
+    const titleEl = document.getElementById('calendarOverviewTitle');
+    const subEl = document.getElementById('calendarOverviewSubtitle');
+    const legendEl = document.getElementById('calendarOverviewLegend');
+    const contentEl = document.getElementById('calendarOverviewContent');
+    const icsBtn = document.getElementById('btnCalendarModalICS');
+    const backdrop = document.getElementById('calendarOverviewBackdrop');
+    const modal = document.getElementById('calendarOverviewModal');
+    if (!contentEl || !backdrop || !modal) return;
+
+    const workVal = typeof sc.workingDaysSaved === 'number'
+      ? sc.workingDaysSaved
+      : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
+
+    if (titleEl) {
+      titleEl.innerText = isGuided
+        ? `Calendários do Seu Roteiro · ${sc.split.join(' + ')} dias`
+        : `Calendários da Opção ${String(sIdx + 1).padStart(2, '0')} · ${sc.split.join(' + ')} dias`;
+    }
+    if (subEl) {
+      subEl.innerText = `${sc.totalOff} dias livres · +${sc.extraGain}d ganho${workVal > 0 ? ` · ${workVal} úteis` : ''}`;
+    }
+    if (legendEl && typeof renderMiniCalendarLegend === 'function') {
+      legendEl.innerHTML = renderMiniCalendarLegend();
+    }
+    if (icsBtn) {
+      icsBtn.onclick = () => downloadScenarioICS(sIdx);
+    }
+
+    contentEl.innerHTML = sc.periods.map((p, idx) => {
+      const isFocused = focusStageIdx !== null && focusStageIdx === idx;
+      const calGrid = renderMiniCalendar(p, optimizer, { hideLegend: true });
+      return `
+        <section id="calendarModalStage_${idx}" class="bg-white rounded-2xl border ${isFocused ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200'} p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="w-6 h-6 rounded-md bg-slate-900 text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0">${String(idx + 1).padStart(2, '0')}</span>
+              <span class="text-sm font-bold text-slate-900">Etapa ${idx + 1}</span>
+              <span class="text-slate-300" aria-hidden="true">·</span>
+              <span class="text-xs font-mono tabular-nums font-semibold text-slate-700">${formatDate(p.startDate)} a ${formatDate(p.endDate)} (${p.length}d)</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono tabular-nums flex-wrap">
+              <span class="font-bold text-emerald-700">${p.totalOff}d livres</span>
+              <span class="text-slate-300" aria-hidden="true">·</span>
+              <span class="text-slate-500">Retorno ${formatDate(p.returnDate).slice(0, 5)} (${DAYS_NAME[p.returnDate.getDay()]})</span>
+            </div>
+          </div>
+          ${calGrid}
+        </section>
+      `;
+    }).join('');
+
+    state._lastFocusedBeforeCalendarModal = document.activeElement;
+    backdrop.classList.remove('hidden');
+    modal.classList.remove('hidden');
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100', 'pointer-events-auto');
+        modal.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
+        focusFirstInContainer(modal);
+        if (focusStageIdx !== null) {
+          const targetStage = document.getElementById(`calendarModalStage_${focusStageIdx}`);
+          if (targetStage && typeof targetStage.scrollIntoView === 'function') {
+            targetStage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      });
+    } else {
+      backdrop.classList.remove('opacity-0', 'pointer-events-none');
+      modal.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+    }
+
+    if (typeof window !== 'undefined' && window.lucide) {
+      window.lucide.createIcons({ root: modal });
+    }
+  }
+
+  function closeCalendarModal() {
+    if (typeof document === 'undefined') return;
+    const backdrop = document.getElementById('calendarOverviewBackdrop');
+    const modal = document.getElementById('calendarOverviewModal');
+    if (!backdrop || !modal || modal.classList.contains('hidden')) return;
+
+    backdrop.classList.add('opacity-0', 'pointer-events-none');
+    backdrop.classList.remove('opacity-100', 'pointer-events-auto');
+    modal.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+    modal.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
+
+    setTimeout(() => {
+      backdrop.classList.add('hidden');
+      modal.classList.add('hidden');
+    }, 200);
+
+    const prev = state._lastFocusedBeforeCalendarModal;
+    if (prev && typeof prev.focus === 'function') {
+      prev.focus();
+    }
+    state._lastFocusedBeforeCalendarModal = null;
+  }
+
+  function renderGuidedPlanner() {
+    const optimizer = state.lastOptimizer || new VacationOptimizer({
+      ...state,
+      windowStartDate: state.customWindowEnabled ? state.windowStartDate : null,
+      windowYears: state.customWindowEnabled ? state.windowYears : 1,
+      excludedPeriods: state.excludedPeriods
+    });
+    state.lastOptimizer = optimizer;
+
+    const splitCount = state.vacationSplit || 3;
+    const totalDays = state.vacationDays || 30;
+    const locked = Array.isArray(state.guidedLockedPeriods) ? state.guidedLockedPeriods : [];
+
+    let finalScenarioCardHtml = '';
+    if (locked.length >= splitCount) {
+      if (!state.guidedFinalScenario) {
+        state.guidedFinalScenario = optimizer.buildCustomScenarioFromPeriods(locked, totalDays);
+      }
+      if (state.guidedFinalScenario) {
+        state.activeScenarioIndex = 'guided';
+        finalScenarioCardHtml = renderScenarioCardAt('guided', {
+          optimizer,
+          isExpanded: true,
+          isHidden: false
+        });
+      }
+    } else {
+      state.guidedFinalScenario = null;
+      state.guidedStepData = optimizer.getStepOptions(totalDays, splitCount, locked, {
+        limit: 8,
+        monthFilter: state.guidedMonthFilter || 'all',
+        durationFilter: state.guidedDurationFilter || 'all'
+      });
+    }
+
+    const html = typeof rBuildGuidedPlannerHtml === 'function'
+      ? rBuildGuidedPlannerHtml({
+          totalDays,
+          splitCount,
+          lockedPeriods: locked,
+          stepData: state.guidedStepData,
+          monthFilter: state.guidedMonthFilter || 'all',
+          durationFilter: state.guidedDurationFilter || 'all',
+          compensationDays: state.compensationDays || 0,
+          distributeThroughoutYear: Boolean(state.distributeThroughoutYear),
+          periodLabel: getActivePeriodLabel(),
+          finalScenario: state.guidedFinalScenario,
+          finalScenarioCardHtml
+        })
+      : '';
+
+    if (typeof document !== 'undefined') {
+      const container = document.getElementById('guidedPlannerContainer');
+      if (container) {
+        container.innerHTML = html;
+        if (window.lucide) window.lucide.createIcons({ root: container });
+      }
+      if (state.guidedFinalScenario) {
+        selectScenarioForRibbon('guided', false);
+      }
+    }
+    return html;
+  }
+
+  function setResultsMode(mode) {
+    const targetMode = mode === 'guided' ? 'guided' : 'complete';
+    state.resultsMode = targetMode;
+    syncResultsModeUI();
+    if (targetMode === 'guided') {
+      renderGuidedPlanner();
+    } else if (state.currentScenarios && state.currentScenarios.length > 0) {
+      const restoreIdx = typeof state.activeScenarioIndex === 'number' ? state.activeScenarioIndex : 0;
+      selectScenarioForRibbon(restoreIdx, false);
+    }
+  }
+
+  function selectGuidedStepOption(optIdx) {
+    const stepData = state.guidedStepData;
+    if (!stepData || !Array.isArray(stepData.options) || !stepData.options[optIdx]) return false;
+    const chosen = stepData.options[optIdx];
+    state.guidedLockedPeriods = [...(state.guidedLockedPeriods || []), chosen.period];
+    state.guidedMonthFilter = 'all';
+    state.guidedDurationFilter = 'all';
+    state.guidedFinalScenario = null;
+    renderGuidedPlanner();
+    return true;
+  }
+
+  function undoGuidedStep(targetStepIdx) {
+    const idx = Math.max(0, parseInt(targetStepIdx, 10) || 0);
+    state.guidedLockedPeriods = (state.guidedLockedPeriods || []).slice(0, idx);
+    state.guidedFinalScenario = null;
+    state.guidedMonthFilter = 'all';
+    state.guidedDurationFilter = 'all';
+    renderGuidedPlanner();
+  }
+
+  function resetGuidedPlanner() {
+    state.guidedLockedPeriods = [];
+    state.guidedFinalScenario = null;
+    state.guidedMonthFilter = 'all';
+    state.guidedDurationFilter = 'all';
+    renderGuidedPlanner();
+  }
+
+  function setGuidedMonthFilter(filterKey) {
+    state.guidedMonthFilter = filterKey || 'all';
+    renderGuidedPlanner();
+  }
+
+  function setGuidedDurationFilter(filterKey) {
+    state.guidedDurationFilter = filterKey || 'all';
+    renderGuidedPlanner();
+  }
+
   function copyScenarioSummary(sIdx, btnEl) {
-    const sc = state.currentScenarios && state.currentScenarios[sIdx];
+    const sc = getScenarioByRef(sIdx);
     if (!sc) return;
 
     const periodLabel = getActivePeriodLabel();
@@ -1571,7 +2019,7 @@
   }
 
   function downloadScenarioICS(sIdx) {
-    const sc = state.currentScenarios && state.currentScenarios[sIdx];
+    const sc = getScenarioByRef(sIdx);
     if (!sc) return;
 
     const now = new Date();
@@ -1609,7 +2057,9 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ferias_ufba_${state.selectedYear}_opcao${sIdx + 1}.ics`;
+    a.download = sIdx === 'guided'
+      ? `ferias_ufba_${state.selectedYear}_personalizado.ics`
+      : `ferias_ufba_${state.selectedYear}_opcao${sIdx + 1}.ics`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1622,15 +2072,22 @@
   function matchesScenarioFilter(sc, sIdx, filterKey, meta = {}) {
     const category = ((sc && sc.category) || meta.category || '').toLowerCase();
     const split = (sc && Array.isArray(sc.split) ? sc.split.join('+') : '') || meta.split || '';
-    const partition = (sc && sc.partitionKey) || meta.partition || '';
+    const partition = (sc && Array.isArray(sc.partition) ? sc.partition.join('+') : (sc && sc.partitionKey)) || meta.partition || '';
     const wasted = (sc && typeof sc.totalWasted === 'number') ? sc.totalWasted : parseInt(meta.wasted || '0', 10);
 
-    const hasJulyPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
-      p.startDate.getMonth() === 6 || (p.startDate.getMonth() === 5 && p.endDate.getMonth() === 6 && p.endDate.getDate() >= 10)
-    );
-    const hasDecPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(p =>
-      p.startDate.getMonth() === 11 || (p.endDate.getMonth() === 11 && p.endDate.getDate() >= 23) || p.endDate.getFullYear() > p.startDate.getFullYear()
-    );
+    const checkJuly = typeof optIsJulyStage === 'function'
+      ? optIsJulyStage
+      : (p) => p.startDate.getMonth() === 6 || (p.startDate.getMonth() === 5 && p.endDate.getMonth() === 6 && p.endDate.getDate() >= 10);
+    const checkYearEnd = typeof optIsYearEndStage === 'function'
+      ? optIsYearEndStage
+      : (p) => p.startDate.getFullYear() < p.endDate.getFullYear()
+        || (p.returnDate && p.returnDate.getFullYear() > p.startDate.getFullYear())
+        || (p.startDate.getMonth() === 11 && p.startDate.getDate() >= 15)
+        || (p.endDate.getMonth() === 11 && p.endDate.getDate() >= 19)
+        || (p.returnDate && p.returnDate.getMonth() === 11 && p.returnDate.getDate() >= 22);
+
+    const hasJulyPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(checkJuly);
+    const hasDecPeriod = sc && Array.isArray(sc.periods) && sc.periods.some(checkYearEnd);
 
     if (filterKey === 'all') return true;
     if (filterKey === 'top3') return sIdx < 3;
@@ -1683,11 +2140,11 @@
       if (badgeEl) {
         badgeEl.innerText = String(count);
         if (isActive) {
-          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-amber-400/20 text-amber-200';
+          badgeEl.className = 'text-[11px] font-mono tabular-nums text-amber-300';
         } else if (isDisabled) {
-          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-400';
+          badgeEl.className = 'text-[11px] font-mono tabular-nums text-slate-300';
         } else {
-          badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 text-slate-600';
+          badgeEl.className = 'text-[11px] font-mono tabular-nums text-slate-400';
         }
       }
 
@@ -1696,11 +2153,11 @@
         btn.disabled = isDisabled;
         btn.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
         if (isActive) {
-          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer bg-slate-950 text-amber-300 border-2 border-amber-400 shadow-md shadow-amber-400/20 ring-2 ring-amber-400/30 shrink-0 whitespace-nowrap';
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-slate-900 text-white shrink-0 whitespace-nowrap';
         } else if (isDisabled) {
-          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-45 bg-slate-50 text-slate-400 border border-slate-200/70 shrink-0 whitespace-nowrap';
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-40 text-slate-400 shrink-0 whitespace-nowrap';
         } else {
-          btn.className = 'filter-pill px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shrink-0 whitespace-nowrap';
+          btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer text-slate-600 hover:bg-slate-100 hover:text-slate-900 shrink-0 whitespace-nowrap';
         }
       }
     });
@@ -1789,8 +2246,8 @@
       const toggleBtn = document.getElementById('btnToggleAllScenarios');
       if (toggleBtn) {
         toggleBtn.innerHTML = state.showAllScenarios
-          ? `<i data-lucide="chevron-up" class="w-4 h-4 text-amber-500"></i><span>Recolher para os 5 Melhores Cenários</span><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[10px]">${totalCards} de ${totalCards} visíveis</span>`
-          : `<i data-lucide="chevron-down" class="w-4 h-4 text-amber-500"></i><span>Ver Mais Alternativas Sazonais (Opções 06 a ${String(totalCards).padStart(2, '0')})</span><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[10px]">+${Math.max(0, totalCards - 5)} opções</span>`;
+          ? `<i data-lucide="chevron-up" class="w-4 h-4 text-amber-600"></i><span>Mostrar apenas Top 5</span>`
+          : `<i data-lucide="chevron-down" class="w-4 h-4 text-amber-600"></i><span>Ver mais ${Math.max(0, totalCards - 5)} alternativas (Opções 06 a ${String(totalCards).padStart(2, '0')})</span>`;
         if (window.lucide) window.lucide.createIcons({ root: toggleBtn });
       }
     }
@@ -1800,9 +2257,10 @@
   // CARTÃO DE EMBARQUE OFICIAL DE FÉRIAS (GAMIFICAÇÃO & CONFIRMAÇÃO)
   // ----------------------------------------------------
   function openBoardingPassModal(sIdx) {
-    if (typeof sIdx !== 'number' || !state.currentScenarios || !state.currentScenarios[sIdx]) return;
+    const sc = getScenarioByRef(sIdx);
+    if (!sc) return;
     state.activeBoardingPassIdx = sIdx;
-    const sc = state.currentScenarios[sIdx];
+    const isGuidedPass = sIdx === 'guided';
 
     const contentEl = typeof document !== 'undefined' ? document.getElementById('boardingPassContent') : null;
     if (!contentEl) return;
@@ -1865,11 +2323,11 @@
               <i data-lucide="arrow-right" class="w-4 h-4 text-amber-600"></i>
               <span class="text-emerald-700">FÉRIAS MERECIDAS</span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Voo Estatutário: Lei 8.112/1990 • Exercício ${getActivePeriodLabel()}</p>
+            <p class="text-xs text-slate-500 mt-0.5">UFBA • Exercício ${getActivePeriodLabel()}</p>
           </div>
           <div class="text-left sm:text-right shrink-0">
-            <span class="text-[10px] font-bold text-slate-400 uppercase block">Opção Escolhida</span>
-            <span class="text-2xl font-black font-mono text-slate-950">#${String(sIdx + 1).padStart(2, '0')}</span>
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">${isGuidedPass ? 'Roteiro Guiado' : 'Opção Escolhida'}</span>
+            <span class="text-2xl font-black font-mono text-slate-950">${isGuidedPass ? 'ETAPAS' : '#' + String(sIdx + 1).padStart(2, '0')}</span>
             <span class="text-xs font-extrabold text-amber-700 block">${sc.split.join(' + ')} dias</span>
           </div>
         </div>
@@ -1885,8 +2343,8 @@
             <span class="text-base sm:text-lg font-black font-mono text-emerald-700 tabular-nums">${sc.totalOff}d livres</span>
           </div>
           <div>
-            <span class="text-[10px] uppercase font-bold text-amber-800 block">Alavancagem</span>
-            <span class="text-base sm:text-lg font-black font-mono text-amber-700 tabular-nums">${sc.leverage}x</span>
+            <span class="text-[10px] uppercase font-bold text-amber-800 block">Ganho Extra</span>
+            <span class="text-base sm:text-lg font-black font-mono text-amber-700 tabular-nums">+${sc.extraGain}d</span>
           </div>
         </div>
 
@@ -1898,11 +2356,11 @@
           ${legsHtml}
         </div>
 
-        <!-- CÓDIGO DE BARRAS ESTILIZADO / SELO ESTATUTÁRIO -->
+        <!-- CÓDIGO DE BARRAS ESTILIZADO -->
         <div class="pt-3 border-t-2 border-dashed border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left select-none">
           <div class="space-y-1">
             <div class="flex items-center justify-center sm:justify-start gap-1 font-mono text-[9px] tracking-widest text-slate-400">
-              <span>OTIMIZA-FERIAS</span>•<span>UFBA</span>•<span>LEI-8112</span>•<span>OPC-${sIdx + 1}</span>
+              <span>OTIMIZA-FERIAS</span>•<span>UFBA</span>•<span>${isGuidedPass ? 'GUIADO' : 'OPC-' + (sIdx + 1)}</span>
             </div>
             <!-- BARRAS DO CÓDIGO DE BARRAS EM CSS -->
             <div class="h-6 flex items-center justify-center sm:justify-start gap-0.5 opacity-70">
@@ -1913,7 +2371,7 @@
             <span class="text-emerald-700 font-bold block flex items-center justify-center sm:justify-end gap-1">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Planejamento Validado
             </span>
-            <span>Conforme Regime da Lei 8.112/1990</span>
+            <span>Exercício ${getActivePeriodLabel()}</span>
           </div>
         </div>
 
@@ -1969,7 +2427,7 @@
   function generateWhatsAppMessage(sc, year) {
     if (!sc || !sc.periods) return '';
     let msg = `🏖️✈️ *NOSSO PLANO DE FÉRIAS • ${year}* 🌴\n`;
-    msg += `Conseguimos transformar *${sc.vacationDays} dias* de férias em *${sc.totalOff} dias livres* (+${sc.extraGain} dias de alavancagem com feriados e pontes)! 🔥\n\n`;
+    msg += `Conseguimos transformar *${sc.vacationDays} dias* de férias em *${sc.totalOff} dias livres* (+${sc.extraGain} dias extras com feriados e pontes)!\n\n`;
     msg += `📋 *ITINERÁRIO DAS ETAPAS:*\n`;
 
     sc.periods.forEach((p, idx) => {
@@ -1990,8 +2448,8 @@
   }
 
   function copyWhatsAppMessage() {
-    const sIdx = state.activeBoardingPassIdx || 0;
-    const sc = state.currentScenarios && state.currentScenarios[sIdx];
+    const sIdx = state.activeBoardingPassIdx !== undefined ? state.activeBoardingPassIdx : 0;
+    const sc = getScenarioByRef(sIdx);
     if (!sc) return;
 
     const text = generateWhatsAppMessage(sc, getActivePeriodLabel());
@@ -2019,7 +2477,7 @@
   }
 
   function copyBoardingPassTable() {
-    const sIdx = state.activeBoardingPassIdx || 0;
+    const sIdx = state.activeBoardingPassIdx !== undefined ? state.activeBoardingPassIdx : 0;
     const btn = typeof document !== 'undefined' ? document.getElementById('btnCopySeiModal') : null;
     copyScenarioSummary(sIdx, btn);
   }
@@ -2079,13 +2537,13 @@
     const isCompared = state.comparedScenarios && state.comparedScenarios.includes(sIdx);
     btn.setAttribute('aria-pressed', isCompared ? 'true' : 'false');
     if (isCompared) {
-      btn.className = 'px-3 py-2 rounded-xl border border-amber-500 bg-amber-400 text-slate-950 font-black text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm ring-2 ring-amber-400/40';
+      btn.className = 'px-2.5 h-8 rounded-lg border border-amber-500 bg-amber-400 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap';
       btn.setAttribute('aria-label', `Remover Opção ${sIdx + 1} da comparação`);
-      btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-slate-950"></i><span>Comparando</span>`;
+      btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-slate-950"></i><span class="hidden sm:inline">Comparando</span>`;
     } else {
-      btn.className = 'px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 font-bold text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm';
+      btn.className = 'px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 font-semibold text-xs transition-colors flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap';
       btn.setAttribute('aria-label', `Adicionar Opção ${sIdx + 1} à comparação`);
-      btn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-500"></i><span>Comparar</span>`;
+      btn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400"></i><span class="hidden sm:inline">Comparar</span>`;
     }
     if (window.lucide && btn) window.lucide.createIcons({ root: btn });
   }
@@ -2209,12 +2667,12 @@
 
     let comparativeDeltaText = '';
     if (comparedList.length === 1) {
-      comparativeDeltaText = `A <strong>Opção ${champions[0].idx + 1} (${champions[0].sc.split.join('+')}d)</strong> proporciona <strong>${champions[0].sc.totalOff} dias de descanso contínuo</strong> com ganho líquido de <strong>+${champions[0].sc.extraGain}d</strong>. Selecione mais opções nos cards para analisar lado a lado.`;
+      comparativeDeltaText = `A <strong>Opção ${String(champions[0].idx + 1).padStart(2, '0')} (${champions[0].sc.split.join('+')}d)</strong> entrega <strong>${champions[0].sc.totalOff} dias livres</strong> com ganho de <strong>+${champions[0].sc.extraGain}d</strong>. Selecione mais opções na lista para comparar lado a lado.`;
     } else if (delta > 0) {
-      const champNames = champions.map(c => `Opção ${c.idx + 1} (${c.sc.split.join('+')}d)`).join(', ');
-      comparativeDeltaText = `A <strong>${champNames}</strong> é a campeã da comparação, alcançando <strong>+${delta} dias livres adicionais</strong> (${maxOff}d vs ${minOff}d) e alavancagem de <strong>${champions[0].sc.leverage}x</strong> sobre a cota oficial.`;
+      const champNames = champions.map(c => `Opção ${String(c.idx + 1).padStart(2, '0')} (${c.sc.split.join('+')}d)`).join(', ');
+      comparativeDeltaText = `A <strong>${champNames}</strong> lidera a comparação com <strong>+${delta} dias livres adicionais</strong> (${maxOff}d vs ${minOff}d) e ganho total de <strong>+${champions[0].sc.extraGain}d</strong> sobre a cota oficial.`;
     } else {
-      comparativeDeltaText = `As opções selecionadas oferecem descansos equivalentes (<strong>${maxOff} dias livres</strong>), diferindo no formato de parcelamento e no aproveitamento dos feriados de Salvador/BA.`;
+      comparativeDeltaText = `As opções selecionadas empatam em <strong>${maxOff} dias livres</strong>, variando na divisão das parcelas e na distribuição ao longo do ano.`;
     }
 
     const gridColsClass = comparedList.length === 1
@@ -2225,6 +2683,9 @@
 
     const scenarioColsHtml = comparedList.map(({ idx: sIdx, sc }) => {
       const isTopRanked = sc.totalOff === maxOff;
+      const workSavedVal = typeof sc.workingDaysSaved === 'number'
+        ? sc.workingDaysSaved
+        : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
 
       // Contagem de feriados e pontes oficiais emendados no cenário (deduplicados por data ISO)
       const holidaysInScenario = [];
@@ -2243,7 +2704,7 @@
       });
       const totalHolidaysCount = holidaysInScenario.length;
 
-      // Intervalos de dias de trabalho (fadiga) entre as etapas
+      // Intervalos de dias de trabalho entre as etapas
       let intervalsHtml = '';
       if (sc.periods.length > 1) {
         const intervalItems = [];
@@ -2256,20 +2717,20 @@
           const isAntiFatigue = gapDays >= 60;
 
           intervalItems.push(`
-            <div class="flex items-center justify-between text-xs py-1.5 px-3 rounded-xl bg-slate-100 border border-slate-200">
-              <span class="text-slate-600 font-medium">Etapa ${pIdx} ➔ ${pIdx + 1}:</span>
+            <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span class="text-slate-500 font-medium">Etapa ${pIdx} → ${pIdx + 1}</span>
               <div class="flex items-center gap-1.5">
-                <strong class="font-mono text-slate-900">${gapDays} dias de trabalho</strong>
-                <span class="text-[10px] text-slate-500 font-medium">(~${monthsStr})</span>
-                ${isAntiFatigue ? '<span class="text-teal-700 text-[10px] font-bold bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200" title="Anti-fadiga adequado (≥ 60d)">Anti-fadiga</span>' : ''}
+                <strong class="font-mono text-slate-900">${gapDays}d</strong>
+                <span class="text-[10px] text-slate-500">(~${monthsStr})</span>
+                ${isAntiFatigue ? '<span class="text-teal-700 text-[10px] font-bold" title="Espaçamento ≥ 60 dias">· Anti-fadiga</span>' : ''}
               </div>
             </div>
           `);
         }
         intervalsHtml = `
-          <div class="space-y-1.5 pt-2 border-t border-slate-200">
-            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>Intervalos de Trabalho (Fadiga)</span>
+          <div class="space-y-1.5 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <span>Intervalos entre etapas</span>
               <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
             </div>
             <div class="space-y-1">
@@ -2279,61 +2740,61 @@
         `;
       } else {
         intervalsHtml = `
-          <div class="pt-2 border-t border-slate-200 text-xs text-slate-500 flex items-center gap-1.5 py-1">
+          <div class="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-1.5">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span>Período único contínuo de ${sc.vacationDays} dias (sem intervalos intermediários)</span>
+            <span>Período único contínuo de ${sc.vacationDays} dias</span>
           </div>
         `;
       }
 
-      // Itinerário técnico das etapas
+      // Itinerário limpo das etapas
       let stagesHtml = '';
       sc.periods.forEach((p, pIdx) => {
         const pJoinedHolidays = [...(p.holidaysBefore || []), ...(p.holidaysAfter || []), ...(p.holidaysInside || [])];
         const pHolidayTags = pJoinedHolidays.map(h => {
-          const colorClass = checkFacultativo(h) ? 'bg-blue-50 text-blue-900 border border-blue-300' : 'bg-amber-100 text-amber-950 border border-amber-300';
-          return `<span class="${colorClass} px-2 py-0.5 rounded-md text-[10px] font-bold">${escapeHtml(h.name)}</span>`;
+          const colorClass = checkFacultativo(h) ? 'bg-blue-50 text-blue-900' : 'bg-amber-50 text-amber-900';
+          return `<span class="${colorClass} px-1.5 py-0.5 rounded text-[10px] font-semibold">${escapeHtml(h.name)}</span>`;
         }).join(' ');
 
         stagesHtml += `
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-mono font-black text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                Etapa ${pIdx + 1} (${p.length}d)
+              <span class="font-mono font-bold text-slate-900">
+                Etapa ${pIdx + 1} · ${p.length}d
               </span>
               <div class="flex items-center gap-1.5">
-                ${p.compDaysApplied > 0 ? `<span class="font-mono font-bold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-md text-[10px]">+${p.compDaysApplied}d Banco</span>` : ''}
-                <span class="font-mono font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px]">
-                  🔥 ${p.totalOff}d livres
+                ${p.compDaysApplied > 0 ? `<span class="font-mono font-semibold text-sky-800 text-[10px]">+${p.compDaysApplied}d banco</span>` : ''}
+                <span class="font-mono font-bold text-emerald-700 text-xs">
+                  ${p.totalOff}d livres
                 </span>
               </div>
             </div>
 
             <div class="space-y-1 text-xs">
               <div class="flex items-center justify-between text-slate-600">
-                <span>Período Oficial:</span>
+                <span>Férias oficiais</span>
                 <strong class="font-mono text-slate-900">${formatDate(p.startDate)} a ${formatDate(p.endDate)}</strong>
               </div>
               <div class="flex items-center justify-between text-slate-600">
-                <span>1º Dia Livre:</span>
-                <strong class="font-mono text-slate-900">${formatDate(p.effectiveStart)} (${DAYS_NAME[p.effectiveStart.getDay()]})</strong>
+                <span>1º dia livre</span>
+                <strong class="font-mono text-slate-800">${formatDate(p.effectiveStart)} (${DAYS_NAME[p.effectiveStart.getDay()]})</strong>
               </div>
-              <div class="flex items-center justify-between text-emerald-800 font-semibold">
-                <span>Volta ao Trabalho:</span>
+              <div class="flex items-center justify-between text-emerald-800 font-medium">
+                <span>Volta ao trabalho</span>
                 <strong class="font-mono text-emerald-900">${formatDate(p.returnDate)} (${DAYS_NAME[p.returnDate.getDay()]})</strong>
               </div>
             </div>
 
             <div class="pt-1 text-[10px]">
               ${p.wastedEndDays === 0
-                ? '<span class="text-emerald-700 font-bold flex items-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Termina em dia útil</span>'
-                : '<span class="text-amber-800 font-bold flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i> Termina em repouso (' + p.wastedEndDays + 'd)</span>'
+                ? '<span class="text-emerald-700 font-semibold flex items-center gap-1"><i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> Termina em dia útil</span>'
+                : '<span class="text-amber-800 font-semibold flex items-center gap-1"><i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i> Termina em repouso (' + p.wastedEndDays + 'd)</span>'
               }
             </div>
 
             ${pJoinedHolidays.length > 0 ? `
-              <div class="pt-1 border-t border-slate-200 flex items-center gap-1 flex-wrap">
-                <span class="text-[10px] font-bold text-slate-400">Emenda:</span>
+              <div class="pt-1.5 border-t border-slate-200/70 flex items-center gap-1 flex-wrap">
+                <span class="text-[10px] font-semibold text-slate-400">Feriados:</span>
                 ${pHolidayTags}
               </div>
             ` : ''}
@@ -2342,18 +2803,18 @@
       });
 
       return `
-        <div class="bg-white rounded-2xl border-2 ${isTopRanked ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-300'} p-5 space-y-4 shadow-sm flex flex-col justify-between">
+        <div class="bg-white rounded-2xl border ${isTopRanked ? 'border-amber-400 ring-1 ring-amber-400/25' : 'border-slate-200'} p-4 sm:p-5 space-y-4 shadow-sm flex flex-col justify-between">
           <div class="space-y-4">
             <!-- CABEÇALHO DA COLUNA -->
-            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <div class="flex items-center gap-1.5">
-                  <span class="font-mono font-black text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">
-                    Opção ${sIdx + 1} • ${sc.split.join('+')}d
+                  <span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
+                    Opção ${String(sIdx + 1).padStart(2, '0')}
                   </span>
-                  ${isTopRanked ? '<span class="bg-amber-100 text-amber-950 border border-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black uppercase flex items-center gap-1"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-700"></i> Campeã</span>' : ''}
+                  ${isTopRanked ? '<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"><i data-lucide="crown" class="w-3 h-3 text-amber-700"></i> Campeã</span>' : ''}
                 </div>
-                <h4 class="font-black text-slate-900 text-lg font-mono tracking-tight mt-1">
+                <h4 class="font-extrabold text-slate-900 text-base font-mono tracking-tight mt-1.5">
                   ${sc.split.join(' + ')} dias
                 </h4>
               </div>
@@ -2363,54 +2824,50 @@
                 onclick="event.stopPropagation(); window.OtimizaApp.toggleCompareScenario(${sIdx})" 
                 title="Remover da comparação" 
                 aria-label="Remover Opção ${sIdx + 1} da comparação"
-                class="text-slate-400 hover:text-red-600 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer">
+                class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <!-- KPI PRINCIPAL: DESCANSO REAL CONTÍNUO -->
-            <div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-0.5 shadow-sm">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Descanso Real Contínuo</span>
+            <!-- KPI PRINCIPAL: DESCANSO REAL -->
+            <div class="bg-slate-900 text-white rounded-xl p-3.5 text-center space-y-0.5">
+              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Descanso Real Contínuo</span>
               <div class="text-3xl font-black font-mono text-amber-400">
-                ${sc.totalOff} <span class="text-sm font-sans font-bold text-slate-300">dias livres</span>
+                ${sc.totalOff} <span class="text-sm font-sans font-semibold text-slate-300">dias livres</span>
               </div>
             </div>
 
-            <!-- GRID 2x2 DE MÉTRICAS ANALÍTICAS -->
+            <!-- GRID 2x2 LIMPO DE MÉTRICAS -->
             <div class="grid grid-cols-2 gap-2 text-center">
-              <!-- GANHO LÍQUIDO -->
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <span class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Ganho Líquido</span>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Ganho Extra</span>
                 <span class="text-base font-black font-mono text-emerald-700">+${sc.extraGain}d</span>
               </div>
 
-              <!-- ALAVANCAGEM -->
-              <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200">
-                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Alavancagem</span>
-                <span class="text-base font-black font-mono text-slate-800">${sc.leverage}x</span>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Dias Úteis</span>
+                <span class="text-base font-black font-mono text-sky-800">${workSavedVal}d</span>
               </div>
 
-              <!-- DESPERDÍCIO NO ENCERRAMENTO (FINS DE SEMANA) -->
-              <div class="p-2.5 rounded-xl ${sc.totalWasted === 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-amber-50 border border-amber-200'}">
-                <span class="text-[10px] font-bold ${sc.totalWasted === 0 ? 'text-emerald-800' : 'text-amber-800'} uppercase tracking-wider block">Fins de Semana</span>
-                <span class="text-xs font-black font-mono ${sc.totalWasted === 0 ? 'text-emerald-700 flex items-center justify-center gap-1' : 'text-amber-800 flex items-center justify-center gap-1'}">
-                  ${sc.totalWasted === 0 ? '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> 0d Desperdício' : '<i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i> ' + sc.totalWasted + 'd em repouso'}
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Encerramento</span>
+                <span class="text-xs font-bold font-mono ${sc.totalWasted === 0 ? 'text-emerald-700' : 'text-amber-800'} flex items-center justify-center gap-1 mt-0.5">
+                  ${sc.totalWasted === 0 ? '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> 0d desperd.' : '<i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i> ' + sc.totalWasted + 'd repouso'}
                 </span>
               </div>
 
-              <!-- FERIADOS / PONTES APROVEITADOS -->
-              <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
-                <span class="text-[10px] font-bold text-sky-800 uppercase tracking-wider block">Feriados / Pontes</span>
-                <span class="text-base font-black font-mono text-sky-800">${totalHolidaysCount} d</span>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Feriados / Pontes</span>
+                <span class="text-base font-black font-mono text-slate-800">${totalHolidaysCount}d</span>
               </div>
             </div>
 
-            <!-- INTERVALOS DE TRABALHO (FADIGA) -->
+            <!-- INTERVALOS DE TRABALHO -->
             ${intervalsHtml}
 
-            <!-- ITINERÁRIO TÉCNICO DAS ETAPAS -->
-            <div class="space-y-2 pt-2 border-t border-slate-200">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Itinerário das Etapas</span>
+            <!-- ITINERÁRIO DAS ETAPAS -->
+            <div class="space-y-2 pt-3 border-t border-slate-100">
+              <span class="text-[11px] font-semibold text-slate-500 block">Etapas do roteiro</span>
               <div class="space-y-2">
                 ${stagesHtml}
               </div>
@@ -2463,11 +2920,14 @@
     text += `========================================================\n\n`;
 
     comparedList.forEach(({ idx, sc }) => {
+      const workSavedVal = typeof sc.workingDaysSaved === 'number'
+        ? sc.workingDaysSaved
+        : sc.periods.reduce((acc, p) => acc + (p.workingDaysSaved || 0), 0);
       text += `OPÇÃO ${String(idx + 1).padStart(2, '0')} • Divisão: ${sc.split.join(' + ')} dias\n`;
       text += `--------------------------------------------------------\n`;
       text += `• Descanso Real Contínuo: ${sc.totalOff} dias\n`;
-      text += `• Ganho Líquido: +${sc.extraGain} dias\n`;
-      text += `• Alavancagem: ${sc.leverage}x\n`;
+      text += `• Ganho Extra: +${sc.extraGain} dias\n`;
+      text += `• Dias Úteis sem Expediente: ${workSavedVal} dias\n`;
       text += `• Fins de Semana no Encerramento: ${sc.totalWasted === 0 ? '0d (Desperdício Zero)' : sc.totalWasted + 'd em repouso'}\n`;
 
       if (sc.periods.length > 1) {
@@ -2570,10 +3030,16 @@
       if (e.key === 'Escape') {
         closeComparatorDrawer();
         closeBoardingPassModal();
+        closeCalendarModal();
         closeFloatingRibbonPopover();
         return;
       }
       if (e.key === 'Tab' && typeof document !== 'undefined') {
+        const calModal = document.getElementById('calendarOverviewModal');
+        if (calModal && !calModal.classList.contains('hidden')) {
+          trapFocusInContainer(e, calModal);
+          return;
+        }
         const modal = document.getElementById('boardingPassModal');
         if (modal && !modal.classList.contains('hidden')) {
           trapFocusInContainer(e, modal);
@@ -2631,11 +3097,23 @@
       toggleShowAllScenarios,
       buildBadgesHtml,
       buildPeriodHtml,
+      buildVariantsBarHtml,
       buildScenarioCardHtml,
+      selectScenarioVariant,
+      setResultsMode,
+      renderGuidedPlanner,
+      selectGuidedStepOption,
+      undoGuidedStep,
+      resetGuidedPlanner,
+      setGuidedMonthFilter,
+      setGuidedDurationFilter,
       computeScenarioFilterCounts,
       setScenarioFilter,
       openBoardingPassModal,
       closeBoardingPassModal,
+      toggleBestWindowsCard,
+      openCalendarModal,
+      closeCalendarModal,
       generateWhatsAppMessage,
       copyWhatsAppMessage,
       copyBoardingPassTable,
@@ -2662,6 +3140,14 @@
     window.selectStageTab = selectStageTab;
     window.handleStageTabKeydown = handleStageTabKeydown;
     window.selectScenarioForRibbon = selectScenarioForRibbon;
+    window.selectScenarioVariant = selectScenarioVariant;
+    window.setResultsMode = setResultsMode;
+    window.renderGuidedPlanner = renderGuidedPlanner;
+    window.selectGuidedStepOption = selectGuidedStepOption;
+    window.undoGuidedStep = undoGuidedStep;
+    window.resetGuidedPlanner = resetGuidedPlanner;
+    window.setGuidedMonthFilter = setGuidedMonthFilter;
+    window.setGuidedDurationFilter = setGuidedDurationFilter;
     window.runSimulation = runSimulation;
     window.copyScenarioSummary = copyScenarioSummary;
     window.downloadScenarioICS = downloadScenarioICS;
@@ -2689,6 +3175,9 @@
     window.setScenarioFilter = setScenarioFilter;
     window.openBoardingPassModal = openBoardingPassModal;
     window.closeBoardingPassModal = closeBoardingPassModal;
+    window.toggleBestWindowsCard = toggleBestWindowsCard;
+    window.openCalendarModal = openCalendarModal;
+    window.closeCalendarModal = closeCalendarModal;
     window.generateWhatsAppMessage = generateWhatsAppMessage;
     window.copyWhatsAppMessage = copyWhatsAppMessage;
     window.copyBoardingPassTable = copyBoardingPassTable;
@@ -2738,12 +3227,24 @@
       toggleShowAllScenarios,
       buildBadgesHtml,
       buildPeriodHtml,
+      buildVariantsBarHtml,
       buildScenarioCardHtml,
+      selectScenarioVariant,
+      setResultsMode,
+      renderGuidedPlanner,
+      selectGuidedStepOption,
+      undoGuidedStep,
+      resetGuidedPlanner,
+      setGuidedMonthFilter,
+      setGuidedDurationFilter,
       matchesScenarioFilter,
       computeScenarioFilterCounts,
       setScenarioFilter,
       openBoardingPassModal,
       closeBoardingPassModal,
+      toggleBestWindowsCard,
+      openCalendarModal,
+      closeCalendarModal,
       generateWhatsAppMessage,
       copyWhatsAppMessage,
       savePreferences,

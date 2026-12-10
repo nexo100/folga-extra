@@ -74,8 +74,8 @@
 ### 2.3 Perfil Docente UFBA (45 dias) & Calendário Acadêmico
 - **Ideia:** Além do perfil TAE/Geral (30 dias), oferecer um seletor de carreira **Docente Federal (45 dias de férias/ano)** com parcelamento em até 3 etapas e alertas de compatibilidade com os períodos letivos e recessos acadêmicos típicos da UFBA.
 
-### 2.4 Banco de Horas Fracionado entre Etapas
-- **Ideia:** Hoje o motor aloca todo o saldo de Banco de Horas (`B` dias) na única etapa de maior ganho marginal. Permitir alternativamente a **alocação fracionada ótima** (ex.: 1 dia na Etapa 1 + 1 dia na Etapa 3 quando isso gera dois fins de semana extras em vez de um).
+### 2.4 ✅ Banco de Horas Fracionado e Bidirecional (Antes/Após) *(Concluído na v3.7.4)*
+- **Entregue:** O motor agora avalia alocar o saldo de Banco de Horas (`B` dias) **antes e/ou depois** das parcelas e **fracionado entre etapas**, com descoberta global em Programação Dinâmica e respeito estrito ao Anti-Fadiga e aos Períodos a Evitar.
 
 ### 2.5 Simulador Financeiro Estimado (1/3 Constitucional & Adiantamento de 13º)
 - **Ideia:** Bloco opcional e 100% local (sem salvar salário) onde o servidor marca se deseja receber **adiantamento de 50% da gratificação natalina (13º)** na 1ª parcela (Art. 77/Lei 8.112 + regras SouGov, válido apenas para férias marcadas até Junho) e visualiza em qual contracheque cai o **1/3 constitucional** e o eventual adiantamento de remuneração.

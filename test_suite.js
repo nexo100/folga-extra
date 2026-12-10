@@ -265,11 +265,11 @@ runTest('Teste 10: Presença garantida de 10+10+10 e 15+10+5 no ranking', 'core'
   });
 
   const scenarios = opt.optimize(30, 3);
-  const has101010 = scenarios.some(s => s.split.join('+') === '10+10+10');
-  const has15105 = scenarios.some(s => s.split.join('+') === '15+10+5');
+  const has101010 = scenarios.some(s => s.split.join('+') === '10+10+10' || (Array.isArray(s.partition) && s.partition.join('+') === '10+10+10'));
+  const has15105 = scenarios.some(s => s.split.join('+') === '15+10+5' || (Array.isArray(s.partition) && s.partition.join('+') === '15+10+5'));
 
   assert.ok(has101010, 'O cenário 10+10+10 deve estar presente nas opções');
-  assert.ok(has15105, 'O cenário 15+10+5 deve estar presente nas opções');
+  assert.ok(has15105, 'O cenário 15+10+5 (em sua ordem cronológica ótima) deve estar presente nas opções');
 });
 
 // ---------------------------------------------------------------------

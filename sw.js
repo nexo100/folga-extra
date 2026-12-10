@@ -1,9 +1,9 @@
 /**
  * sw.js - Service Worker Oficial • Otimiza Férias (UFBA)
- * Versão 3.7.3 - Network-First para ativos locais (evita cache obsoleto) + Fallback 100% Offline
+ * Versão 3.7.10 - Resultados em linha única sem alavancagem, Cockpit limpo, alinhamento do Recesso e refino da Barra Fixa e Comparador
  */
 
-const CACHE_NAME = 'otimiza-ferias-v3.7.3';
+const CACHE_NAME = 'otimiza-ferias-v3.7.10';
 
 const STATIC_ASSETS = [
   './',
